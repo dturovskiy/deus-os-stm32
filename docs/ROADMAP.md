@@ -4,9 +4,9 @@ Current priority: establish a working Wi-Fi service through STM32 without sacrif
 
 ## Active ESP01-016 sequence
 
-1. Reuse the signed, offline-qualified Maintenance37 / Normal38 / Recovery39 candidates. Qualify the owner-scoped physical operator; do not rebuild accepted unchanged inputs.
-2. Install the exact diagnostic ESP app through the STM32-controlled app-only maintenance path. Verify all blocks and final MD5. Return to normal runtime using a verified transition; preserve first-fault diagnostics if it fails.
-3. Establish NodeLink, read baseline trace status, execute one new RF scan and capture bounded post-failure diagnostics if necessary. Diagnose the actual failing SDK step/reset reason before changing the RF configuration.
+1. Completed: Maintenance37 installed, exact diagnostic ESP app uploaded, final MD5 accepted, automatic RETURN and signed Normal38 update physically succeeded. Recovery39 remains available.
+2. Completed: NodeLink HELLO, CAPS and baseline RTC diagnostic STATUS. One scan failed closed and immediate diagnostic HELLO timed out.
+3. Retrieve retained RF trace without another flash or scan: delayed logical HELLO, then only if exact silence persists an explicitly scoped normal ESP app reset. Determine actual failing SDK step before changing RF configuration; reset cause may remain unknown.
 4. After physical scan success, explicitly select an authorized open test AP, verify association/DHCP and typed IP/mask/gateway, leave and verify radio state. Keep credential-bearing WPA flows out of the current CRC-only protocol.
 5. Implement safe bounded NodeLink session renewal (including exhausted sequence and RAM/AP ownership semantics), then qualify OLED IP presentation and application-level network service.
 
