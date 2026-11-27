@@ -6,7 +6,7 @@ Current priority: establish a working Wi-Fi service through STM32 without sacrif
 
 1. Completed: Maintenance37 installed, exact diagnostic ESP app uploaded, final MD5 accepted, automatic RETURN and signed Normal38 update physically succeeded. Recovery39 remains available.
 2. Completed: NodeLink HELLO, CAPS and baseline RTC diagnostic STATUS. One scan failed closed and immediate diagnostic HELLO timed out.
-3. Retrieve retained RF trace without another flash or scan: delayed logical HELLO, then only if exact silence persists an explicitly scoped normal ESP app reset. Determine actual failing SDK step before changing RF configuration; reset cause may remain unknown.
+3. Completed: delayed logical HELLO recovered without commanded reset; retained RTC record identifies ESP_RST_WDT at esp_wifi_init. Localize internal driver/PHY/UART/supplicant subphase before changing RF configuration. The subphase image and Maintenance40 app-only profile passed native Xtensa/link, C#/C lifecycle and ARM14 checks. Next qualify Windows native signing and a separately scoped physical diagnostic run. No watchdog suppression or blind retry.
 4. After physical scan success, explicitly select an authorized open test AP, verify association/DHCP and typed IP/mask/gateway, leave and verify radio state. Keep credential-bearing WPA flows out of the current CRC-only protocol.
 5. Implement safe bounded NodeLink session renewal (including exhausted sequence and RAM/AP ownership semantics), then qualify OLED IP presentation and application-level network service.
 
