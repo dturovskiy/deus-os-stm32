@@ -1,5 +1,8 @@
 #include <stdint.h>
 #include "kernel/application_runtime.h"
+#ifdef DEUS_NODE_RAM_CLIENT_V0_ENABLE
+#include "kernel/node_transport.h"
+#endif
 
 typedef char application_event_size_must_be_12[
     (sizeof(application_event_t) == 12u) ? 1 : -1];
@@ -82,6 +85,107 @@ static int application_builtin_stop(
     return services != (const application_service_snapshot_t *)0;
 }
 
+#ifdef DEUS_NODE_RAM_CLIENT_V0_ENABLE
+/* Explicit system application, not a background job. The single ESP RAM
+ * object is BENCH scratch. appstart 3 clears it only after accepted CAPS.
+ * At most one request per service pass; no mirrored 1 KiB or retry. */
+static uint8_t ramtest_phase; /* 0 failed/stopped, 1 caps, 2 clear, 3 append, 4 crc, 5 read, 6 pass, 7 awaiting existing PING */
+static uint16_t ramtest_offset;
+static uint32_t ramtest_sent;
+static int ramtest_send(uint8_t phase,uint8_t op,const uint8_t *p,
+                       uint8_t n,uint32_t now)
+{
+    ramtest_phase=0u;
+    if(node_transport_ram_request(op,p,n,now)){
+        ramtest_sent=now;ramtest_phase=phase;
+    }
+    return 1; /* unavailable remote node must not kill the local application */
+}
+static int ramtest_start(const application_service_snapshot_t *s)
+{
+    ramtest_offset=0u;
+    if(node_transport_ram_waiting_ping()){
+        ramtest_phase=7u;ramtest_sent=s->uptime_ms;return 1;
+    }
+    return ramtest_send(1u,DEUS_RAM_CAPS,0,0,s->uptime_ms);
+}
+static int ramtest_stop(const application_service_snapshot_t *s)
+{
+    (void)s;ramtest_phase=0u;return 1;
+}
+static int ramtest_render(application_view_t *v,const application_service_snapshot_t *s)
+{
+    (void)s;
+    return application_view_set_row(v,0u,"ESP RAM TEST") &&
+           application_view_set_row(v,1u,"1024 B REMOTE") &&
+           application_view_set_row(v,2u,ramtest_phase==6u?"PASS CRC B70B4C26":
+               ramtest_phase?"RUNNING":"FAILED / OFFLINE");
+}
+/* Transport validates the full reply shape, offsets, length and correlation.
+ * Verify exact test content as well as remote-computed IEEE CRC32.
+ * No automatic new HELLO, retry or UART ownership transfer. */
+static int ramtest_service(uint32_t now)
+{
+    node_transport_ram_result_t r;
+    uint8_t p[24],n,op,phase=ramtest_phase;
+    if(phase==0u||phase==6u)return 0;
+    /* Admission wait only: no CAPS or RAM mutation has been sent yet. */
+    if(phase==7u){
+        if((uint32_t)(now-ramtest_sent)>900u)goto failed;
+        if(node_transport_ram_waiting_ping())return 0;
+        return ramtest_send(1u,DEUS_RAM_CAPS,0,0,now) && !ramtest_phase;
+    }
+    if(!node_transport_ram_result_get(&r)){
+        if((uint32_t)(now-ramtest_sent)<=900u)return 0;
+        goto failed;
+    }
+    if(r.error)return (ramtest_phase=0u,1);
+    switch(phase){
+    case 1u:
+        if(r.type!=0xB0u)goto failed;
+        return ramtest_send(2u,DEUS_RAM_CLEAR,0,0,now) && !ramtest_phase;
+    case 2u:
+        if(r.type!=0xB1u)goto failed;
+        break;
+    case 3u:
+        if(r.type!=0xB2u)goto failed;
+        ramtest_offset=(uint16_t)(r.payload[0]|((uint16_t)r.payload[1]<<8));
+        if(ramtest_offset==1024u)
+            return ramtest_send(4u,DEUS_RAM_CRC32,0,0,now) && !ramtest_phase;
+        break;
+    case 4u:
+        if(r.type!=0xB4u||r.payload[0]!=0u||r.payload[1]!=4u||
+           r.payload[2]!=0x26u||r.payload[3]!=0x4cu||
+           r.payload[4]!=0x0bu||r.payload[5]!=0xb7u)goto failed;
+        ramtest_offset=0u;
+        break;
+    case 5u:
+        if(r.type!=0xB3u)goto failed;
+        n=r.payload[2];
+        for(uint8_t i=0;i<n;++i)
+            if(r.payload[3u+i]!=(uint8_t)(ramtest_offset+i))goto failed;
+        ramtest_offset=(uint16_t)(ramtest_offset+n);
+        if(ramtest_offset==1024u){ramtest_phase=6u;return 1;}
+        break;
+    default:goto failed;
+    }
+    if(ramtest_offset>=1024u)goto failed;
+    p[0]=(uint8_t)ramtest_offset;p[1]=(uint8_t)(ramtest_offset>>8);
+    n=phase<4u?22u:21u;
+    if(n>1024u-ramtest_offset)n=(uint8_t)(1024u-ramtest_offset);
+    if(phase<4u){
+        for(uint8_t i=0;i<n;++i)p[2u+i]=(uint8_t)(ramtest_offset+i);
+        n=(uint8_t)(n+2u);op=DEUS_RAM_APPEND;phase=3u;
+    }else{
+        p[2]=n;n=3u;op=DEUS_RAM_READ;phase=5u;
+    }
+    ramtest_send(phase,op,p,n,now);
+    return !ramtest_phase;
+failed:
+    ramtest_phase=0u;return 1;
+}
+#endif
+
 static const application_descriptor_t application_registry[] =
 {
     {
@@ -106,6 +210,11 @@ static const application_descriptor_t application_registry[] =
         application_device_info_render,
         application_builtin_stop
     }
+#ifdef DEUS_NODE_RAM_CLIENT_V0_ENABLE
+    ,{APPLICATION_ID_NODE_RAMTEST,APPLICATION_RUNTIME_ABI_VERSION,
+      APPLICATION_FLAG_SYSTEM,"node.ramtest",application_builtin_init,
+      ramtest_start,application_builtin_event,ramtest_render,ramtest_stop}
+#endif
 };
 
 typedef char application_registry_count_must_match[
@@ -721,6 +830,11 @@ int application_runtime_service(
         return 0;
     }
 
+#ifdef DEUS_NODE_RAM_CLIENT_V0_ENABLE
+    if(runtime->active_id==APPLICATION_ID_NODE_RAMTEST &&
+       ramtest_service(services->uptime_ms))
+        runtime->render_pending=1u;
+#endif
     if (runtime->render_pending != 0u)
     {
         return application_runtime_render_active(runtime, services);

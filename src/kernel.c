@@ -33,7 +33,13 @@
 #define REG32(addr) (*(volatile uint32_t *)(addr))
 #define OLED_GLYPH_ADVANCE 6u
 
+#ifdef DEUS_NODE_RAM_CLIENT_V0_ENABLE
+/* Actual ARM14 callback graph: 952 B C path before saved context.
+ * Reserve an additional 512 B in the distributed candidate only. */
+#define PRODUCTION_CONSOLE_STACK_WORDS 384u
+#else
 #define PRODUCTION_CONSOLE_STACK_WORDS 256u
+#endif
 #define PRODUCTION_CONSOLE_STACK_BYTES \
     (PRODUCTION_CONSOLE_STACK_WORDS * 4u)
 #define PRODUCTION_CONSOLE_MIN_MARGIN_BYTES 256u
@@ -1622,19 +1628,19 @@ static void console_uart_rx_stats(command_service_context_t *context)
 
     usart1_diagnostics_get(&diagnostics);
 
-    command_service_write_hex_line(context, "RX_CAPACITY=", diagnostics.capacity);
+    command_service_write_prefixed_hex_line(context, "RX_", "CAPACITY=", diagnostics.capacity);
 
-    command_service_write_hex_line(context, "RX_IRQ_COUNT=", diagnostics.irq_count);
+    command_service_write_prefixed_hex_line(context, "RX_", "IRQ_COUNT=", diagnostics.irq_count);
 
-    command_service_write_hex_line(context, "RX_BYTE_COUNT=", diagnostics.byte_count);
+    command_service_write_prefixed_hex_line(context, "RX_", "BYTE_COUNT=", diagnostics.byte_count);
 
-    command_service_write_hex_line(context, "RX_DROP_COUNT=", diagnostics.drop_count);
+    command_service_write_prefixed_hex_line(context, "RX_", "DROP_COUNT=", diagnostics.drop_count);
 
-    command_service_write_hex_line(context, "RX_ERROR_COUNT=", diagnostics.error_count);
+    command_service_write_prefixed_hex_line(context, "RX_", "ERROR_COUNT=", diagnostics.error_count);
 
-    command_service_write_hex_line(context, "RX_HIGH_WATER=", diagnostics.high_water);
+    command_service_write_prefixed_hex_line(context, "RX_", "HIGH_WATER=", diagnostics.high_water);
 
-    command_service_write_hex_line(context, "RX_DEPTH=", diagnostics.depth);
+    command_service_write_prefixed_hex_line(context, "RX_", "DEPTH=", diagnostics.depth);
 
     if (
         (diagnostics.irq_count != 0u) &&
@@ -1734,19 +1740,19 @@ static void console_msp_stack_stats(command_service_context_t *context)
     const uint32_t margin = (used < capacity) ? (capacity - used) : 0u;
     const uint32_t canary = (msp_stack_canary_intact() != 0) ? 1u : 0u;
 
-    command_service_write_hex_line(context, "MSP_RESERVED=", reserved);
+    command_service_write_prefixed_hex_line(context, "MSP_", "RESERVED=", reserved);
 
-    command_service_write_hex_line(context, "MSP_GUARD=", MSP_STACK_GUARD_BYTES);
+    command_service_write_prefixed_hex_line(context, "MSP_", "GUARD=", MSP_STACK_GUARD_BYTES);
 
-    command_service_write_hex_line(context, "MSP_CAPACITY=", capacity);
+    command_service_write_prefixed_hex_line(context, "MSP_", "CAPACITY=", capacity);
 
-    command_service_write_hex_line(context, "MSP_USED=", used);
+    command_service_write_prefixed_hex_line(context, "MSP_", "USED=", used);
 
-    command_service_write_hex_line(context, "MSP_MARGIN=", margin);
+    command_service_write_prefixed_hex_line(context, "MSP_", "MARGIN=", margin);
 
-    command_service_write_hex_line(context, "MSP_CURRENT=", current);
+    command_service_write_prefixed_hex_line(context, "MSP_", "CURRENT=", current);
 
-    command_service_write_hex_line(context, "MSP_CANARY=", canary);
+    command_service_write_prefixed_hex_line(context, "MSP_", "CANARY=", canary);
 
     if (
         (reserved == MSP_STACK_RESERVED_BYTES) &&
@@ -1825,6 +1831,25 @@ static uint32_t cpu_psp_get(void)
     return value;
 }
 
+/* Shared serial writer for production scheduler diagnostics.
+ * Semantics of command_service_write_hex_line must remain exact:
+ * abort label on first failed byte, but still attempt hex and CRLF.
+ * The prefix and suffix form ONE logical label, not two independent
+ * writes for failure recovery purposes. */
+static void console_schedprod_hex_line(
+    command_service_context_t *context,
+    const char *suffix,
+    uint32_t value)
+{
+    if (command_service_write(context, "SCHED_PROD_") ==
+        COMMAND_SERVICE_STATUS_OK)
+    {
+        (void)command_service_write(context, suffix);
+    }
+    (void)command_service_write_hex32(context, value);
+    (void)command_service_write(context, "\r\n");
+}
+
 static void console_production_scheduler_stats(command_service_context_t *context)
 {
     const scheduler_task_t *task0 = scheduler_task_get(0u);
@@ -1896,69 +1921,69 @@ static void console_production_scheduler_stats(command_service_context_t *contex
         task1_priority = task1->priority;
     }
 
-    command_service_write_hex_line(context, "SCHED_PROD_ACTIVE=", active);
+    console_schedprod_hex_line(context, "ACTIVE=", active);
 
     console_write_line(context, "SCHED_PROD_MODE=COOPERATIVE");
 
-    command_service_write_hex_line(context, "SCHED_PROD_THREAD_PSP=", thread_psp);
+    console_schedprod_hex_line(context, "THREAD_PSP=", thread_psp);
 
-    command_service_write_hex_line(context, "SCHED_PROD_CONTROL=", control);
+    console_schedprod_hex_line(context, "CONTROL=", control);
 
-    command_service_write_hex_line(context, "SCHED_PROD_PSP=", psp);
+    console_schedprod_hex_line(context, "PSP=", psp);
 
-    command_service_write_hex_line(context, "SCHED_PROD_PSP_IN_RANGE=", psp_in_range);
+    console_schedprod_hex_line(context, "PSP_IN_RANGE=", psp_in_range);
 
-    command_service_write_hex_line(context, "SCHED_PROD_TASK0_STATE=", task0_state);
+    console_schedprod_hex_line(context, "TASK0_STATE=", task0_state);
 
-    command_service_write_hex_line(context, "SCHED_PROD_TASK0_PRIORITY=", task0_priority);
+    console_schedprod_hex_line(context, "TASK0_PRIORITY=", task0_priority);
 
-    command_service_write_hex_line(context, "SCHED_PROD_TASK0_WAIT_EVENTS=", task0_wait_events);
+    console_schedprod_hex_line(context, "TASK0_WAIT_EVENTS=", task0_wait_events);
 
-    command_service_write_hex_line(context, "SCHED_PROD_TASK0_WAKE_EVENTS=", task0_wake_events);
+    console_schedprod_hex_line(context, "TASK0_WAKE_EVENTS=", task0_wake_events);
 
-    command_service_write_hex_line(context, "SCHED_PROD_TASK1_STATE=", task1_state);
+    console_schedprod_hex_line(context, "TASK1_STATE=", task1_state);
 
-    command_service_write_hex_line(context, "SCHED_PROD_TASK1_PRIORITY=", task1_priority);
+    console_schedprod_hex_line(context, "TASK1_PRIORITY=", task1_priority);
 
-    command_service_write_hex_line(context, "SCHED_PROD_CONSOLE_CAPACITY=", console_capacity);
+    console_schedprod_hex_line(context, "CONSOLE_CAPACITY=", console_capacity);
 
-    command_service_write_hex_line(context, "SCHED_PROD_CONSOLE_USED=", console_used);
+    console_schedprod_hex_line(context, "CONSOLE_USED=", console_used);
 
-    command_service_write_hex_line(context, "SCHED_PROD_CONSOLE_MARGIN=", console_margin);
+    console_schedprod_hex_line(context, "CONSOLE_MARGIN=", console_margin);
 
-    command_service_write_hex_line(context, "SCHED_PROD_CONSOLE_CANARY=", console_canary);
+    console_schedprod_hex_line(context, "CONSOLE_CANARY=", console_canary);
 
-    command_service_write_hex_line(context, "SCHED_PROD_HEARTBEAT_STARTED=", production_heartbeat_task_started);
+    console_schedprod_hex_line(context, "HEARTBEAT_STARTED=", production_heartbeat_task_started);
 
-    command_service_write_hex_line(context, "SCHED_PROD_HEARTBEAT_COUNT=", production_heartbeat_count);
+    console_schedprod_hex_line(context, "HEARTBEAT_COUNT=", production_heartbeat_count);
 
-    command_service_write_hex_line(context, "SCHED_PROD_HEARTBEAT_LED_ON=", production_heartbeat_led_on);
+    console_schedprod_hex_line(context, "HEARTBEAT_LED_ON=", production_heartbeat_led_on);
 
-    command_service_write_hex_line(context, "SCHED_PROD_HEARTBEAT_FAULT=", production_heartbeat_fault);
+    console_schedprod_hex_line(context, "HEARTBEAT_FAULT=", production_heartbeat_fault);
 
-    command_service_write_hex_line(context, "SCHED_PROD_HEARTBEAT_CAPACITY=", heartbeat_capacity);
+    console_schedprod_hex_line(context, "HEARTBEAT_CAPACITY=", heartbeat_capacity);
 
-    command_service_write_hex_line(context, "SCHED_PROD_HEARTBEAT_USED=", heartbeat_used);
+    console_schedprod_hex_line(context, "HEARTBEAT_USED=", heartbeat_used);
 
-    command_service_write_hex_line(context, "SCHED_PROD_HEARTBEAT_MARGIN=", heartbeat_margin);
+    console_schedprod_hex_line(context, "HEARTBEAT_MARGIN=", heartbeat_margin);
 
-    command_service_write_hex_line(context, "SCHED_PROD_HEARTBEAT_CANARY=", heartbeat_canary);
+    console_schedprod_hex_line(context, "HEARTBEAT_CANARY=", heartbeat_canary);
 
-    command_service_write_hex_line(context, "SCHED_PROD_IDLE_WAITS=", idle_waits);
+    console_schedprod_hex_line(context, "IDLE_WAITS=", idle_waits);
 
-    command_service_write_hex_line(context, "SCHED_PROD_WAIT_COUNT=", production_console_wait_count);
+    console_schedprod_hex_line(context, "WAIT_COUNT=", production_console_wait_count);
 
-    command_service_write_hex_line(context, "SCHED_PROD_WAKE_COUNT=", production_console_wake_count);
+    console_schedprod_hex_line(context, "WAKE_COUNT=", production_console_wake_count);
 
-    command_service_write_hex_line(context, "SCHED_PROD_WAKE_EVENTS=", production_console_wake_events);
+    console_schedprod_hex_line(context, "WAKE_EVENTS=", production_console_wake_events);
 
-    command_service_write_hex_line(context, "SCHED_PROD_COMMAND_COUNT=", production_console_command_count);
+    console_schedprod_hex_line(context, "COMMAND_COUNT=", production_console_command_count);
 
-    command_service_write_hex_line(context, "SCHED_PROD_DIAG_BUSY_COUNT=", scheduler_diagnostics_busy_count());
+    console_schedprod_hex_line(context, "DIAG_BUSY_COUNT=", scheduler_diagnostics_busy_count());
 
-    command_service_write_hex_line(context, "SCHED_PROD_PREEMPT_SWITCHES=", preempt_switches);
+    console_schedprod_hex_line(context, "PREEMPT_SWITCHES=", preempt_switches);
 
-    command_service_write_hex_line(context, "SCHED_PROD_FAULT=", production_console_fault);
+    console_schedprod_hex_line(context, "FAULT=", production_console_fault);
 
     passed =
         (active != 0u) &&
@@ -2046,71 +2071,72 @@ static command_service_status_t node_command_crc(
     return COMMAND_SERVICE_STATUS_OK;
 }
 
-static void node_command_status(command_service_context_t *context)
+/* Compact diagnostics: packed label strings + local snapshot offsets.
+ * Bit0 selects a 32-bit scalar; bit1 terminates the existing output line. */
+#define SNAP_FIELD(t,f,b) ((uint16_t)(4u*offsetof(t,f)+(b)))
+static __attribute__((noinline,noclone)) void node_write_snapshot_fields(
+    command_service_context_t *ctx,const void *snapshot,const char *prefix,
+    const char *labels,const uint16_t *offsets,uint8_t count)
 {
+    const uint8_t *base=(const uint8_t *)snapshot;
+    while(count--){
+        uint16_t spec=*offsets++;
+        const uint8_t *p=base+(spec>>2);
+        uint32_t value=*p;
+        if(spec&1u)__builtin_memcpy(&value,p,4u);
+        if(prefix)command_service_write_prefixed_hex_field(ctx,prefix,labels,value);
+        else command_service_write_hex_field(ctx,labels,value);
+        if(spec&2u)(void)command_service_write(ctx,"\r\n");
+        while(*labels++){}
+    }
+}
+typedef struct {
     node_transport_diagnostics_t s;
     usb_management_esp_bridge_diagnostics_t e;
     usart2_node_diagnostics_t u;
-    usart2_node_diagnostics_get(&u);
-    node_transport_diagnostics_get(&s);
-    usb_management_esp_bridge_diagnostics_get(&e);
-    /* Keep the existing first line byte-compatible for installed Host CLI. */
-    console_write(context, "NODE_READY=");
-    console_write_hex32(context, (uint32_t)s.ready);
-    console_write(context, " NODE_PENDING=");
-    console_write_hex32(context, (uint32_t)s.pending);
-    console_write(context, " JOBS_VERIFIED=");
-    console_write_hex32(context, s.jobs_verified);
-    console_write(context, " JOBS_BAD_CRC=");
-    console_write_hex32(context, s.jobs_bad_crc);
-    console_write(context, " LAST_CRC32=");
-    console_write_hex32(context, s.last_job_crc32);
-    command_service_write_hex_line(context, " VALID=", (uint32_t)s.last_job_valid);
-    /* Additive read-only snapshot. LAST_OPEN_REASON refers to the last
-     * syntactically valid OPEN; does not re-evaluate admission. */
-    console_write(context, "ESP_BRIDGE_ACTIVE=");
-    console_write_hex32(context, (uint32_t)e.active);
-    console_write(context, " FAULTED=");
-    console_write_hex32(context, (uint32_t)e.faulted);
-    console_write(context, " UART_ATTEMPTED=");
-    console_write_hex32(context, (uint32_t)e.uart_attempted);
-    console_write(context, " LAST_OPEN_REASON=");
-    console_write_hex32(context, (uint32_t)e.last_open_reason);
-    console_write(context, " MAINTENANCE_OWNED=");
-    console_write_hex32(context, (uint32_t)e.node_maintenance_owned);
-    console_write(context, " FW_RESET_PENDING=");
-    console_write_hex32(context, (uint32_t)e.firmware_update_reset_pending);
-    command_service_write_hex_line(context, " SPLIT_PROFILE=",
-        (uint32_t)e.split_adapter_profile);
-    /* Additive NodeLink UART2 provenance, not the ROM bridge UART_ATTEMPTED. */
-    console_write(context, "UART2_TX_BYTES=");
-    console_write_hex32(context, u.tx_bytes);
-    console_write(context, " TX_FRAMES=");
-    console_write_hex32(context, u.tx_frames);
-    console_write(context, " RX_BYTES=");
-    console_write_hex32(context, u.rx_bytes);
-    console_write(context, " RX_ERRORS=");
-    console_write_hex32(context, u.errors);
-    console_write(context, " RX_DROPPED=");
-    command_service_write_hex_line(context, "", u.dropped);
-    console_write(context, "NODE_FRAMES=");
-    console_write_hex32(context, s.frames);
-    console_write(context, " NODE_DROPPED=");
-    console_write_hex32(context, s.dropped);
-    console_write(context, " HELLO_ACKS=");
-    console_write_hex32(context, s.hello_acks);
-    console_write(context, " HELLO_TIMEOUTS=");
-    command_service_write_hex_line(context, "", s.hello_timeouts);
-    console_write(context, "ESP_BOOT_STATE=");
-    console_write_hex32(context, esp_stm32_owner_v1_boot_state());
-    console_write(context, " APP_RESETS=");
-    console_write_hex32(context, esp_stm32_owner_v1_app_reset_count());
-    console_write(context, " ROM_PIN_TRACE=");
-    command_service_write_hex_line(context, "", esp_stm32_owner_v1_rom_pin_trace());
-    console_write(context, "ROM_SYNC_TX=");
-    console_write_hex32(context, u.rom_sync_tx);
-    console_write(context, " ROM_SYNC_RX=");
-    command_service_write_hex_line(context, "", u.rom_sync_rx);
+    uint32_t boot[3];
+} node_status_snapshot_t;
+static void node_command_status(command_service_context_t *context)
+{
+    node_status_snapshot_t snap;
+    static const uint16_t offsets[]={
+        SNAP_FIELD(node_status_snapshot_t,s.ready,0u),
+        SNAP_FIELD(node_status_snapshot_t,s.pending,0u),
+        SNAP_FIELD(node_status_snapshot_t,s.jobs_verified,1u),
+        SNAP_FIELD(node_status_snapshot_t,s.jobs_bad_crc,1u),
+        SNAP_FIELD(node_status_snapshot_t,s.last_job_crc32,1u),
+        SNAP_FIELD(node_status_snapshot_t,s.last_job_valid,2u),
+        SNAP_FIELD(node_status_snapshot_t,e.active,0u),
+        SNAP_FIELD(node_status_snapshot_t,e.faulted,0u),
+        SNAP_FIELD(node_status_snapshot_t,e.uart_attempted,0u),
+        SNAP_FIELD(node_status_snapshot_t,e.last_open_reason,0u),
+        SNAP_FIELD(node_status_snapshot_t,e.node_maintenance_owned,0u),
+        SNAP_FIELD(node_status_snapshot_t,e.firmware_update_reset_pending,0u),
+        SNAP_FIELD(node_status_snapshot_t,e.split_adapter_profile,2u),
+        SNAP_FIELD(node_status_snapshot_t,u.tx_bytes,1u),
+        SNAP_FIELD(node_status_snapshot_t,u.tx_frames,1u),
+        SNAP_FIELD(node_status_snapshot_t,u.rx_bytes,1u),
+        SNAP_FIELD(node_status_snapshot_t,u.errors,1u),
+        SNAP_FIELD(node_status_snapshot_t,u.dropped,3u),
+        SNAP_FIELD(node_status_snapshot_t,s.frames,1u),
+        SNAP_FIELD(node_status_snapshot_t,s.dropped,1u),
+        SNAP_FIELD(node_status_snapshot_t,s.hello_acks,1u),
+        SNAP_FIELD(node_status_snapshot_t,s.hello_timeouts,3u),
+        SNAP_FIELD(node_status_snapshot_t,boot[0],1u),
+        SNAP_FIELD(node_status_snapshot_t,boot[1],1u),
+        SNAP_FIELD(node_status_snapshot_t,boot[2],3u),
+        SNAP_FIELD(node_status_snapshot_t,u.rom_sync_tx,1u),
+        SNAP_FIELD(node_status_snapshot_t,u.rom_sync_rx,3u)
+    };
+    usart2_node_diagnostics_get(&snap.u);
+    node_transport_diagnostics_get(&snap.s);
+    usb_management_esp_bridge_diagnostics_get(&snap.e);
+    snap.boot[0]=esp_stm32_owner_v1_boot_state();
+    snap.boot[1]=esp_stm32_owner_v1_app_reset_count();
+    snap.boot[2]=esp_stm32_owner_v1_rom_pin_trace();
+    node_write_snapshot_fields(context,&snap,0,
+        "NODE_READY=\0 NODE_PENDING=\0 JOBS_VERIFIED=\0 JOBS_BAD_CRC=\0 LAST_CRC32=\0 VALID=\0ESP_BRIDGE_ACTIVE=\0 FAULTED=\0 UART_ATTEMPTED=\0 LAST_OPEN_REASON=\0 MAINTENANCE_OWNED=\0 FW_RESET_PENDING=\0 SPLIT_PROFILE=\0UART2_TX_BYTES=\0 TX_FRAMES=\0 RX_BYTES=\0 RX_ERRORS=\0 RX_DROPPED=\0NODE_FRAMES=\0 NODE_DROPPED=\0 HELLO_ACKS=\0 HELLO_TIMEOUTS=\0ESP_BOOT_STATE=\0 APP_RESETS=\0 ROM_PIN_TRACE=\0ROM_SYNC_TX=\0 ROM_SYNC_RX=",
+        offsets,sizeof(offsets)/sizeof(offsets[0]));
 }
 
 /* Candidate normal10: explicit optional Wi-Fi commands over already-open
@@ -2139,69 +2165,72 @@ static int node_wifi_decimal(const char *text,uint8_t max,uint8_t *out)
     *out=(uint8_t)v;
     return 1;
 }
+/* A single logical text write: abort suffix on prefix failure.
+ * Every attempted UART byte and failed-sink behavior matches the
+ * original console_write(ctx, " WIFI_...") calls. */
+static void node_wifi_write_prefixed_label(
+    command_service_context_t *ctx,
+    const char *suffix)
+{
+    if (command_service_write(ctx, " WIFI_") ==
+        COMMAND_SERVICE_STATUS_OK)
+    {
+        (void)command_service_write(ctx, suffix);
+    }
+}
+
+/* Pack field labels and byte offsets rather than generating repeated
+ * call sequences. Exact scan result ABI stays unchanged. Only scalar
+ * members of this local snapshot are addressed; no remote pointers. */
+#define WIFI_U8(f) SNAP_FIELD(node_transport_wifi_snapshot_t,f,0u)
+#define WIFI_U32(f) SNAP_FIELD(node_transport_wifi_snapshot_t,f,1u)
 static void node_wifi_write_result(command_service_context_t *ctx)
 {
     node_transport_wifi_snapshot_t r;
     const deus_wifi_ext_result_v0_t *w;
     uint32_t i;
     static const char alphabet[]="0123456789ABCDEF";
+    static const uint16_t common_offsets[]={
+        WIFI_U8(result.type),WIFI_U8(remote_error),WIFI_U32(result.generation),
+        WIFI_U8(result.state),WIFI_U8(result.count),WIFI_U8(result.truncated),
+        WIFI_U32(result.last_error)};
+    static const uint16_t scan_offsets[]={
+        WIFI_U8(result.max_aps),WIFI_U8(result.max_ssid),WIFI_U8(result.max_page),
+        WIFI_U8(result.ap_index),WIFI_U8(result.ssid_offset),WIFI_U8(result.ssid_length),
+        WIFI_U8(result.page_length),WIFI_U8(result.channel),WIFI_U8(result.rssi_dbm),
+        WIFI_U8(result.authmode)};
     node_transport_wifi_snapshot_get(&r);
-    console_write(ctx,"WIFI_READY=");
-    console_write_hex32(ctx,(uint32_t)r.ready);
-    console_write(ctx," WIFI_PENDING=");
-    console_write_hex32(ctx,(uint32_t)r.pending);
-    console_write(ctx," WIFI_VALID=");
-    console_write_hex32(ctx,(uint32_t)r.valid);
-    if(r.valid==0u) {
-        console_write_line(ctx,"");
-        return;
-    }
+    command_service_write_prefixed_hex_field(ctx,"WIFI_","READY=",r.ready);
+    command_service_write_prefixed_hex_field(ctx," WIFI_","PENDING=",r.pending);
+    command_service_write_prefixed_hex_field(ctx," WIFI_","VALID=",r.valid);
+    if(r.valid==0u){console_write_line(ctx,"");return;}
     w=&r.result;
-    console_write(ctx," WIFI_REPLY_TYPE=");
-    console_write_hex32(ctx,(uint32_t)w->type);
-    console_write(ctx," WIFI_ERROR=");
-    console_write_hex32(ctx,(uint32_t)r.remote_error);
-    console_write(ctx," WIFI_GENERATION=");
-    console_write_hex32(ctx,w->generation);
-    console_write(ctx," WIFI_STATE=");
-    console_write_hex32(ctx,(uint32_t)w->state);
-    console_write(ctx," WIFI_COUNT=");
-    console_write_hex32(ctx,(uint32_t)w->count);
-    console_write(ctx," WIFI_TRUNCATED=");
-    console_write_hex32(ctx,(uint32_t)w->truncated);
-    console_write(ctx," WIFI_LAST_ERROR=");
-    console_write_hex32(ctx,(uint32_t)w->last_error);
-    console_write(ctx," WIFI_MAX_APS=");
-    console_write_hex32(ctx,(uint32_t)w->max_aps);
-    console_write(ctx," WIFI_MAX_SSID=");
-    console_write_hex32(ctx,(uint32_t)w->max_ssid);
-    console_write(ctx," WIFI_PAGE_MAX=");
-    console_write_hex32(ctx,(uint32_t)w->max_page);
-    console_write(ctx," WIFI_AP_INDEX=");
-    console_write_hex32(ctx,(uint32_t)w->ap_index);
-    console_write(ctx," WIFI_SSID_OFFSET=");
-    console_write_hex32(ctx,(uint32_t)w->ssid_offset);
-    console_write(ctx," WIFI_SSID_LENGTH=");
-    console_write_hex32(ctx,(uint32_t)w->ssid_length);
-    console_write(ctx," WIFI_PAGE_LENGTH=");
-    console_write_hex32(ctx,(uint32_t)w->page_length);
-    console_write(ctx," WIFI_CHANNEL=");
-    console_write_hex32(ctx,(uint32_t)w->channel);
-    console_write(ctx," WIFI_RSSI_U8=");
-    console_write_hex32(ctx,(uint32_t)(uint8_t)w->rssi_dbm);
-    console_write(ctx," WIFI_AUTHMODE=");
-    console_write_hex32(ctx,(uint32_t)w->authmode);
-    console_write(ctx," WIFI_SSID_HEX=");
+    node_write_snapshot_fields(ctx,&r," WIFI_","REPLY_TYPE=\0ERROR=\0GENERATION=\0STATE=\0COUNT=\0TRUNCATED=\0LAST_ERROR=",
+        common_offsets,sizeof(common_offsets)/sizeof(common_offsets[0]));
+#ifdef DEUS_WIFI_STA_OPEN_V1_ENABLE
+    if(w->type==DEUS_WIFI_REPLY_CAPS)
+        command_service_write_prefixed_hex_field(ctx," WIFI_","FLAGS=",w->flags);
+    if(w->type==DEUS_WIFI_REPLY_STA_STATUS){
+        static const uint16_t sta_offsets[]={WIFI_U32(result.sta_ipv4),
+            WIFI_U32(result.sta_netmask),WIFI_U32(result.sta_gateway)};
+        node_write_snapshot_fields(ctx,&r," WIFI_","IPV4=\0NETMASK=\0GATEWAY=",sta_offsets,sizeof(sta_offsets)/sizeof(sta_offsets[0]));
+        console_write_line(ctx,"");return;
+    }
+#endif
+    node_write_snapshot_fields(ctx,&r," WIFI_","MAX_APS=\0MAX_SSID=\0PAGE_MAX=\0AP_INDEX=\0SSID_OFFSET=\0SSID_LENGTH=\0PAGE_LENGTH=\0CHANNEL=\0RSSI_U8=\0AUTHMODE=",
+        scan_offsets,sizeof(scan_offsets)/sizeof(scan_offsets[0]));
+    node_wifi_write_prefixed_label(ctx,"SSID_HEX=");
     for(i=0u;i<(uint32_t)w->page_length &&
               i<DEUS_WIFI_EXT_PAGE_MAX;++i) {
         const uint8_t v=w->page[i];
-        (void)command_service_write_byte(ctx,
-               (uint8_t)alphabet[(v>>4)&15u]);
-        (void)command_service_write_byte(ctx,
-               (uint8_t)alphabet[v&15u]);
+        (void)command_service_write_byte(ctx,(uint8_t)alphabet[(v>>4)&15u]);
+        (void)command_service_write_byte(ctx,(uint8_t)alphabet[v&15u]);
     }
     console_write_line(ctx,"");
 }
+#undef WIFI_U8
+#undef WIFI_U32
+#undef SNAP_FIELD
 static command_service_status_t node_command_wifi(
     const command_service_request_t *request,
     command_service_context_t *context)
@@ -2222,6 +2251,21 @@ static command_service_status_t node_command_wifi(
     else if(request->argc==1u &&
        node_wifi_text_eq(request->argv[0],"status"))
         opcode=DEUS_WIFI_CMD_SCAN_STATUS;
+#ifdef DEUS_WIFI_STA_OPEN_V1_ENABLE
+    else if(request->argc==1u &&
+        node_wifi_text_eq(request->argv[0],"ip"))
+        opcode=DEUS_WIFI_CMD_STA_STATUS;
+    else if(request->argc==1u &&
+        node_wifi_text_eq(request->argv[0],"leave"))
+        opcode=DEUS_WIFI_CMD_STA_DISCONNECT;
+    else if(request->argc==3u &&
+        node_wifi_text_eq(request->argv[0],"join")) {
+        if(!node_nonce_arg_parse(request->argv[1],&generation) ||
+           !node_wifi_decimal(request->argv[2],3u,&index))
+            return COMMAND_SERVICE_STATUS_BAD_ARGS;
+        opcode=DEUS_WIFI_CMD_STA_OPEN_JOIN;
+    }
+#endif
     else if(request->argc==4u &&
         node_wifi_text_eq(request->argv[0],"page")) {
         if(!node_nonce_arg_parse(request->argv[1],&generation) ||

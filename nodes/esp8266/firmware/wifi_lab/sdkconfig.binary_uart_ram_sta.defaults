@@ -1,0 +1,10 @@
+# Explicit ESP01-016 RAM/STA candidate overlay, not the legacy defaults.
+# UART0 is reserved for DNL. Suppress SDK console and default logs;
+# ROM startup output can still occur and must not be interpreted as DNL.
+CONFIG_ESP_CONSOLE_UART_NONE=y
+CONFIG_LOG_DEFAULT_LEVEL_NONE=y
+# Network configuration and PHY calibration must not be persisted by Wi-Fi.
+# SDK startup may still initialize NVS for its existing MAC backup contract.
+# Full RF calibration remains enabled (non-persistent).
+# CONFIG_ESP8266_WIFI_NVS_ENABLED is not set
+# CONFIG_ESP_PHY_CALIBRATION_AND_DATA_STORAGE is not set

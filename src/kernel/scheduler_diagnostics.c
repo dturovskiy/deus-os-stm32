@@ -217,15 +217,15 @@ static void console_scheduler_stack_water_test(command_service_context_t *contex
     capacity0 = scheduler_stack_capacity_bytes(0u);
     capacity1 = scheduler_stack_capacity_bytes(1u);
 
-    command_service_write_hex_line(context, "STACK_CAPACITY=", capacity0);
+    command_service_write_prefixed_hex_line(context, "STACK_", "CAPACITY=", capacity0);
 
-    command_service_write_hex_line(context, "STACK_COOP_T0_USED=", coop_used0);
+    command_service_write_prefixed_hex_line(context, "STACK_", "COOP_T0_USED=", coop_used0);
 
-    command_service_write_hex_line(context, "STACK_COOP_T1_USED=", coop_used1);
+    command_service_write_prefixed_hex_line(context, "STACK_", "COOP_T1_USED=", coop_used1);
 
-    command_service_write_hex_line(context, "STACK_PREEMPT_T0_USED=", preempt_used0);
+    command_service_write_prefixed_hex_line(context, "STACK_", "PREEMPT_T0_USED=", preempt_used0);
 
-    command_service_write_hex_line(context, "STACK_PREEMPT_T1_USED=", preempt_used1);
+    command_service_write_prefixed_hex_line(context, "STACK_", "PREEMPT_T1_USED=", preempt_used1);
 
     passed =
         (coop_result != 0) &&
@@ -314,21 +314,21 @@ static void console_scheduler_workload_test(command_service_context_t *context)
     task0 = scheduler_task_get(0u);
     task1 = scheduler_task_get(1u);
 
-    command_service_write_hex_line(context, "WORKLOAD_CAPACITY=", capacity0);
+    command_service_write_prefixed_hex_line(context, "WORKLOAD_", "CAPACITY=", capacity0);
 
-    command_service_write_hex_line(context, "WORKLOAD_T0_USED=", used0);
+    command_service_write_prefixed_hex_line(context, "WORKLOAD_", "T0_USED=", used0);
 
-    command_service_write_hex_line(context, "WORKLOAD_T1_USED=", used1);
+    command_service_write_prefixed_hex_line(context, "WORKLOAD_", "T1_USED=", used1);
 
-    command_service_write_hex_line(context, "WORKLOAD_SWITCHES=", switches);
+    command_service_write_prefixed_hex_line(context, "WORKLOAD_", "SWITCHES=", switches);
 
-    command_service_write_hex_line(context, "WORKLOAD_UI_RESULT=", scheduler_workload_ui_result);
+    command_service_write_prefixed_hex_line(context, "WORKLOAD_", "UI_RESULT=", scheduler_workload_ui_result);
 
-    command_service_write_hex_line(context, "WORKLOAD_PEER_OVERLAP=", scheduler_workload_peer_overlap);
+    command_service_write_prefixed_hex_line(context, "WORKLOAD_", "PEER_OVERLAP=", scheduler_workload_peer_overlap);
 
-    command_service_write_hex_line(context, "WORKLOAD_CANARY_T0=", (canary0 != 0) ? 1u : 0u);
+    command_service_write_prefixed_hex_line(context, "WORKLOAD_", "CANARY_T0=", (canary0 != 0) ? 1u : 0u);
 
-    command_service_write_hex_line(context, "WORKLOAD_CANARY_T1=", (canary1 != 0) ? 1u : 0u);
+    command_service_write_prefixed_hex_line(context, "WORKLOAD_", "CANARY_T1=", (canary1 != 0) ? 1u : 0u);
 
     passed =
         (start_result != 0) &&
@@ -531,29 +531,29 @@ static void console_scheduler_console_probe_test(command_service_context_t *cont
     task0 = scheduler_task_get(0u);
     task1 = scheduler_task_get(1u);
 
-    command_service_write_hex_line(context, "CONSOLE_PROBE_CAPACITY=", capacity0);
+    command_service_write_prefixed_hex_line(context, "CONSOLE_PROBE_", "CAPACITY=", capacity0);
 
-    command_service_write_hex_line(context, "CONSOLE_PROBE_USED=", used0);
+    command_service_write_prefixed_hex_line(context, "CONSOLE_PROBE_", "USED=", used0);
 
-    command_service_write_hex_line(context, "CONSOLE_PROBE_MARGIN=", margin0);
+    command_service_write_prefixed_hex_line(context, "CONSOLE_PROBE_", "MARGIN=", margin0);
 
-    command_service_write_hex_line(context, "CONSOLE_PROBE_PEER_CAPACITY=", capacity1);
+    command_service_write_prefixed_hex_line(context, "CONSOLE_PROBE_", "PEER_CAPACITY=", capacity1);
 
-    command_service_write_hex_line(context, "CONSOLE_PROBE_PEER_USED=", used1);
+    command_service_write_prefixed_hex_line(context, "CONSOLE_PROBE_", "PEER_USED=", used1);
 
-    command_service_write_hex_line(context, "CONSOLE_PROBE_SWITCHES=", switches);
+    command_service_write_prefixed_hex_line(context, "CONSOLE_PROBE_", "SWITCHES=", switches);
 
-    command_service_write_hex_line(context, "CONSOLE_PROBE_OVERLAP=", scheduler_console_probe_peer_overlap);
+    command_service_write_prefixed_hex_line(context, "CONSOLE_PROBE_", "OVERLAP=", scheduler_console_probe_peer_overlap);
 
-    command_service_write_hex_line(context, "CONSOLE_PROBE_SURFACE_COUNT=", SCHED_CONSOLE_PROBE_COMMAND_COUNT);
+    command_service_write_prefixed_hex_line(context, "CONSOLE_PROBE_", "SURFACE_COUNT=", SCHED_CONSOLE_PROBE_COMMAND_COUNT);
 
-    command_service_write_hex_line(context, "CONSOLE_PROBE_COMPLETED=", scheduler_console_probe_completed_count);
+    command_service_write_prefixed_hex_line(context, "CONSOLE_PROBE_", "COMPLETED=", scheduler_console_probe_completed_count);
 
-    command_service_write_hex_line(context, "CONSOLE_PROBE_UI_RESTORE=", scheduler_console_probe_ui_restore_result);
+    command_service_write_prefixed_hex_line(context, "CONSOLE_PROBE_", "UI_RESTORE=", scheduler_console_probe_ui_restore_result);
 
-    command_service_write_hex_line(context, "CONSOLE_PROBE_CANARY=", (canary0 != 0) ? 1u : 0u);
+    command_service_write_prefixed_hex_line(context, "CONSOLE_PROBE_", "CANARY=", (canary0 != 0) ? 1u : 0u);
 
-    command_service_write_hex_line(context, "CONSOLE_PROBE_PEER_CANARY=", (canary1 != 0) ? 1u : 0u);
+    command_service_write_prefixed_hex_line(context, "CONSOLE_PROBE_", "PEER_CANARY=", (canary1 != 0) ? 1u : 0u);
 
     passed =
         (start_result != 0) &&
@@ -739,21 +739,21 @@ static void console_scheduler_wait_wake_test(command_service_context_t *context)
     task0 = scheduler_task_get(0u);
     task1 = scheduler_task_get(1u);
 
-    command_service_write_hex_line(context, "SCHED_WAIT_WAKE_EVENTS=", scheduler_wait_wake_events);
+    command_service_write_prefixed_hex_line(context, "SCHED_WAIT_WAKE_", "EVENTS=", scheduler_wait_wake_events);
 
-    command_service_write_hex_line(context, "SCHED_WAIT_WAKE_BYTE=", scheduler_wait_wake_byte);
+    command_service_write_prefixed_hex_line(context, "SCHED_WAIT_WAKE_", "BYTE=", scheduler_wait_wake_byte);
 
-    command_service_write_hex_line(context, "SCHED_WAIT_WAKE_FRAMING_BYTES=", scheduler_wait_wake_framing_bytes);
+    command_service_write_prefixed_hex_line(context, "SCHED_WAIT_WAKE_", "FRAMING_BYTES=", scheduler_wait_wake_framing_bytes);
 
-    command_service_write_hex_line(context, "SCHED_WAIT_WAKE_IDLE_WAITS=", idle_waits);
+    command_service_write_prefixed_hex_line(context, "SCHED_WAIT_WAKE_", "IDLE_WAITS=", idle_waits);
 
-    command_service_write_hex_line(context, "SCHED_WAIT_WAKE_USED_T0=", used0);
+    command_service_write_prefixed_hex_line(context, "SCHED_WAIT_WAKE_", "USED_T0=", used0);
 
-    command_service_write_hex_line(context, "SCHED_WAIT_WAKE_USED_T1=", used1);
+    command_service_write_prefixed_hex_line(context, "SCHED_WAIT_WAKE_", "USED_T1=", used1);
 
-    command_service_write_hex_line(context, "SCHED_WAIT_WAKE_CANARY_T0=", (canary0 != 0) ? 1u : 0u);
+    command_service_write_prefixed_hex_line(context, "SCHED_WAIT_WAKE_", "CANARY_T0=", (canary0 != 0) ? 1u : 0u);
 
-    command_service_write_hex_line(context, "SCHED_WAIT_WAKE_CANARY_T1=", (canary1 != 0) ? 1u : 0u);
+    command_service_write_prefixed_hex_line(context, "SCHED_WAIT_WAKE_", "CANARY_T1=", (canary1 != 0) ? 1u : 0u);
 
     passed =
         (start_result != 0) &&
@@ -943,27 +943,27 @@ static void console_scheduler_isolation_test(command_service_context_t *context)
     task0 = scheduler_task_get(0u);
     task1 = scheduler_task_get(1u);
 
-    command_service_write_hex_line(context, "SCHED_ISOLATE_CAPACITY_T0=", capacity0);
+    command_service_write_prefixed_hex_line(context, "SCHED_ISOLATE_", "CAPACITY_T0=", capacity0);
 
-    command_service_write_hex_line(context, "SCHED_ISOLATE_USED_T0=", used0);
+    command_service_write_prefixed_hex_line(context, "SCHED_ISOLATE_", "USED_T0=", used0);
 
-    command_service_write_hex_line(context, "SCHED_ISOLATE_CAPACITY_T1=", capacity1);
+    command_service_write_prefixed_hex_line(context, "SCHED_ISOLATE_", "CAPACITY_T1=", capacity1);
 
-    command_service_write_hex_line(context, "SCHED_ISOLATE_USED_T1=", used1);
+    command_service_write_prefixed_hex_line(context, "SCHED_ISOLATE_", "USED_T1=", used1);
 
-    command_service_write_hex_line(context, "SCHED_ISOLATE_SWITCHES=", switches);
+    command_service_write_prefixed_hex_line(context, "SCHED_ISOLATE_", "SWITCHES=", switches);
 
-    command_service_write_hex_line(context, "SCHED_ISOLATE_INIT_REJECT=", scheduler_isolation_init_reject);
+    command_service_write_prefixed_hex_line(context, "SCHED_ISOLATE_", "INIT_REJECT=", scheduler_isolation_init_reject);
 
-    command_service_write_hex_line(context, "SCHED_ISOLATE_BLOCKED_DIAGNOSTICS=", scheduler_diagnostic_busy_count);
+    command_service_write_prefixed_hex_line(context, "SCHED_ISOLATE_", "BLOCKED_DIAGNOSTICS=", scheduler_diagnostic_busy_count);
 
-    command_service_write_hex_line(context, "SCHED_ISOLATE_ACTIVE_PRESERVED=", scheduler_isolation_active_preserved);
+    command_service_write_prefixed_hex_line(context, "SCHED_ISOLATE_", "ACTIVE_PRESERVED=", scheduler_isolation_active_preserved);
 
-    command_service_write_hex_line(context, "SCHED_ISOLATE_OVERLAP=", scheduler_isolation_peer_overlap);
+    command_service_write_prefixed_hex_line(context, "SCHED_ISOLATE_", "OVERLAP=", scheduler_isolation_peer_overlap);
 
-    command_service_write_hex_line(context, "SCHED_ISOLATE_CANARY_T0=", (canary0 != 0) ? 1u : 0u);
+    command_service_write_prefixed_hex_line(context, "SCHED_ISOLATE_", "CANARY_T0=", (canary0 != 0) ? 1u : 0u);
 
-    command_service_write_hex_line(context, "SCHED_ISOLATE_CANARY_T1=", (canary1 != 0) ? 1u : 0u);
+    command_service_write_prefixed_hex_line(context, "SCHED_ISOLATE_", "CANARY_T1=", (canary1 != 0) ? 1u : 0u);
 
     passed =
         (start_result != 0) &&
@@ -1050,17 +1050,17 @@ static void console_scheduler_priority_test(command_service_context_t *context)
 
     console_write_line(context, "SCHED_PRIO_POLICY=LOWER_VALUE_HIGHER");
 
-    command_service_write_hex_line(context, "SCHED_PRIO_HIGHEST=", SCHEDULER_PRIORITY_HIGHEST);
+    command_service_write_prefixed_hex_line(context, "SCHED_PRIO_", "HIGHEST=", SCHEDULER_PRIORITY_HIGHEST);
 
-    command_service_write_hex_line(context, "SCHED_PRIO_DEFAULT=", SCHEDULER_PRIORITY_DEFAULT);
+    command_service_write_prefixed_hex_line(context, "SCHED_PRIO_", "DEFAULT=", SCHEDULER_PRIORITY_DEFAULT);
 
-    command_service_write_hex_line(context, "SCHED_PRIO_LOWEST=", SCHEDULER_PRIORITY_LOWEST);
+    command_service_write_prefixed_hex_line(context, "SCHED_PRIO_", "LOWEST=", SCHEDULER_PRIORITY_LOWEST);
 
-    command_service_write_hex_line(context, "SCHED_PRIO_TASK0=", task0_priority_after);
+    command_service_write_prefixed_hex_line(context, "SCHED_PRIO_", "TASK0=", task0_priority_after);
 
-    command_service_write_hex_line(context, "SCHED_PRIO_TASK1=", task1_priority_after);
+    command_service_write_prefixed_hex_line(context, "SCHED_PRIO_", "TASK1=", task1_priority_after);
 
-    command_service_write_hex_line(context, "SCHED_PRIO_SELFTEST=", self_test);
+    command_service_write_prefixed_hex_line(context, "SCHED_PRIO_", "SELFTEST=", self_test);
 
     if (
         (scheduler_is_active() != 0) &&
@@ -1127,7 +1127,7 @@ static void console_scheduler_timed_test(command_service_context_t *context)
     elapsed =
         (kernel_time_ms_t)(kernel_time_now() - start);
 
-    command_service_write_hex_line(context, "SCHED_TIMED_SLEEP_ELAPSED=", elapsed);
+    command_service_write_prefixed_hex_line(context, "SCHED_TIMED_", "SLEEP_ELAPSED=", elapsed);
 
     if (elapsed >= SCHED_TIMED_SLEEP_MS)
     {
@@ -1154,7 +1154,7 @@ static void console_scheduler_timed_test(command_service_context_t *context)
     elapsed =
         (kernel_time_ms_t)(kernel_time_now() - start);
 
-    command_service_write_hex_line(context, "SCHED_TIMED_TIMEOUT_ELAPSED=", elapsed);
+    command_service_write_prefixed_hex_line(context, "SCHED_TIMED_", "TIMEOUT_ELAPSED=", elapsed);
 
     if (
         (events == 0u) &&
@@ -1183,9 +1183,9 @@ static void console_scheduler_timed_test(command_service_context_t *context)
     elapsed =
         (kernel_time_ms_t)(kernel_time_now() - start);
 
-    command_service_write_hex_line(context, "SCHED_TIMED_EVENT_EVENTS=", events);
+    command_service_write_prefixed_hex_line(context, "SCHED_TIMED_", "EVENT_EVENTS=", events);
 
-    command_service_write_hex_line(context, "SCHED_TIMED_EVENT_ELAPSED=", elapsed);
+    command_service_write_prefixed_hex_line(context, "SCHED_TIMED_", "EVENT_ELAPSED=", elapsed);
 
     if (
         (events == rx_event) &&

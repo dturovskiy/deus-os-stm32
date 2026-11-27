@@ -38,6 +38,8 @@ build/
 /nodes/**/*.a
 
 # Host .NET generated artifacts
+# Local SDK first-use sentinel/cache; never a source dependency.
+/host/.dotnet/
 host/**/bin/
 host/**/obj/
 host/**/TestResults/
@@ -101,3 +103,16 @@ __pycache__/
 *.bak
 *.orig
 *.rej
+
+# Owner-local one-shot tooling must live outside the product checkout.
+/scripts/bench/
+/host/bench/
+/scripts/gate3_operator/
+/scripts/gate4_entry/
+/scripts/operator_bundle_guard/
+
+# Historical exact-input owner operators (private custody).
+/scripts/normal10_swd_readonly_backup.ps1
+/scripts/build_wifi_arm_offline_candidate.ps1
+/scripts/prepare_wifi_arm_windows_inputs.ps1
+/scripts/wifi_arm_candidate_build_inputs_20261110.sha256

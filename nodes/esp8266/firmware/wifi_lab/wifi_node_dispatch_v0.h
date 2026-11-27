@@ -6,6 +6,12 @@
 #define DEUS_WIFI_NODE_DISPATCH_V0_H
 #include "deus_node_link.h"
 #include "wifi_node_extension_v0.h"
+#ifdef DEUS_NODE_RAM_V0_ENABLE
+#include "node_ram_v0.h"
+#endif
+#ifdef DEUS_WIFI_STA_OPEN_V1_ENABLE
+#include "wifi_sta_v1.h"
+#endif
 #include <stddef.h>
 #include <stdint.h>
 
@@ -20,6 +26,14 @@ typedef struct {
     /* Called outside UART receive/IRQ; services SDK completion/timeouts. */
     void (*poll)(void *context, uint32_t now_ms);
     void (*snapshot)(void *context, deus_wifi_scan_v0_t *out);
+#ifdef DEUS_WIFI_STA_OPEN_V1_ENABLE
+    /* DEVELOPMENT BENCH: ONLY OPEN networks already in own SCAN cache.
+     * No password/SSID bytes on CRC-only DNL. Never WPA provision here. */
+    int (*open_join)(void *context, uint32_t scan_generation,
+                     uint8_t ap_index, uint32_t now_ms);
+    int (*open_leave)(void *context);
+    void (*sta_snapshot)(void *context, deus_wifi_sta_snapshot_v1_t *out);
+#endif
 } deus_wifi_node_ops_v0_t;
 
 typedef struct {
@@ -30,6 +44,9 @@ typedef struct {
      * may provide AP pages. Never leak stale AP data after re-HELLO.
      */
     uint32_t owned_generation;
+#ifdef DEUS_NODE_RAM_V0_ENABLE
+    deus_node_ram_v0_t ram; /* session-local ESP SRAM, no STM32 allocation */
+#endif
     uint32_t frames_received;
     uint32_t frames_replied;
     uint32_t invalid_bytes;

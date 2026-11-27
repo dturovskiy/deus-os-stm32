@@ -4,12 +4,22 @@ param(
     [Parameter(Mandatory=$true)][string]$FirmwareSourceTree,
     [string]$ToolchainRoot = $env:DEUS_ARM_TOOLCHAIN_ROOT,
     [switch]$EspStm32BoardQualified,
-    [switch]$EspSplitAdapterBoot
+    [switch]$EspSplitAdapterBoot,
+    [switch]$EspDistributedRam,
+    [switch]$EspWifiStaOpen
 )
 
 Set-StrictMode -Version 3.0
 $ErrorActionPreference = "Stop"
 
+# Optional distributed-runtime BENCH candidate; existing normal profiles
+# remain feature-off until native/physical qualification.
+if ($EspDistributedRam -and -not ($EspStm32BoardQualified -or $EspSplitAdapterBoot)) {
+    throw "ESP distributed RAM candidate requires an explicit ESP board profile"
+}
+if ($EspWifiStaOpen -and -not $EspDistributedRam) {
+    throw "ESP STA open candidate requires distributed runtime profile"
+}
 $FlashAcceptanceCeiling = 53248
 $SramAcceptanceCeiling = 11264
 
@@ -135,11 +145,34 @@ $DiscoveredSources = @(
     } |
     Sort-Object
 )
-$ExpectedSourcesSorted = @($SourcePaths | Sort-Object)
+# These modules belong to the separately compiled ESP016 maintenance
+# profile. They are NOT normal firmware functionality, and are not
+# silently selected by presence in src/. Keep the full normal SourcePaths
+# inventory unchanged. An unknown or missing source in either profile
+# still stops the build. The dedicated maintenance profile has its own
+# separate source-lock and must never be mistaken for the full OS.
+$MaintenanceOnlySourcePaths = @(
+    "src/kernel/esp016_app_block_sha128_open_sta_v1.c"
+    "src/kernel/esp016_app_block_sha128_v0.c"
+    "src/kernel/esp016_app_flash_gate_v0.c"
+    "src/kernel/esp016_maintenance_session_v0.c"
+    "src/kernel/esp016_rom_reply_gate_v0.c"
+    "src/kernel/esp016_rom_tx_gate_v0.c"
+    "src/kernel/esp016_sha256_stream_v0.c"
+    "src/kernel/esp016_stm32_boot_return_v0.c"
+    "src/kernel/esp016_stm32_uart_adapter_v0.c"
+    "src/kernel/esp016_usb40_ingress_v0.c"
+    "src/kernel/esp016_usb40_platform_v0.c"
+)
+$AllVersionedSourcePaths = @($SourcePaths + $MaintenanceOnlySourcePaths)
+$ExpectedSourcesSorted = @($AllVersionedSourcePaths | Sort-Object -Unique)
+if ($ExpectedSourcesSorted.Count -ne $AllVersionedSourcePaths.Count) {
+    throw "duplicate source or overlapping firmware profile inventory"
+}
 $SourceDiff = @(Compare-Object -ReferenceObject $ExpectedSourcesSorted -DifferenceObject $DiscoveredSources)
-if ($SourceDiff.Count -ne 0 -or $DiscoveredSources.Count -ne $SourcePaths.Count) {
+if ($SourceDiff.Count -ne 0 -or $DiscoveredSources.Count -ne $ExpectedSourcesSorted.Count) {
     $SourceDiff | ForEach-Object { Write-Host $_ }
-    throw "current firmware C source set differs from versioned build source list"
+    throw "current firmware C source set differs from versioned profile inventories"
 }
 
 . (Join-Path $PSScriptRoot 'output_directory_safety.ps1')
@@ -195,6 +228,16 @@ $CommonC = @(
     "-I",(Join-Path $ProjectRoot "nodes/esp8266/firmware/wifi_lab")
 )
 
+if ($EspDistributedRam) {
+    $CommonC += "-DDEUS_NODE_RAM_CLIENT_V0_ENABLE=1"
+    Write-Host "ESP_DISTRIBUTED_RAM_PROFILE=BENCH_CANDIDATE"
+} else {
+    Write-Host "ESP_DISTRIBUTED_RAM_PROFILE=OFF"
+}
+if ($EspWifiStaOpen) {
+    $CommonC += "-DDEUS_WIFI_STA_OPEN_V1_ENABLE=1"
+    Write-Host "ESP_WIFI_STA_OPEN_PROFILE=BENCH_CANDIDATE"
+}
 $Objects = [System.Collections.Generic.List[string]]::new()
 
 $SizeOptimizedSources = @(
@@ -240,11 +283,33 @@ $SizeOptimizedSources = @(
     "src/kernel/usb_management.c"
 )
 
+# Optional BENCH code-size tradeoff for the ESP-connected profiles only.
+# OFF/default profile keeps its original font/layout -O2 settings.
+# Exact real Cortex-M3 GNU14 A/B: gfx+binary_frame reduced BIN
+# 53240 -> 52952 bytes; Windows GCC15.3 build/physical tests pending.
+$EspFlashCompactSizeSources = @(
+    "src/gfx/font5x6.c"
+    "src/gfx/font5x7.c"
+    "src/kernel/oled_ui_layout.c"
+)
+
+# ESP01-016: preserve EVERY console/diagnostic command while reducing
+# one-call-site LTO inlining on selected NON-ISR command/UI code only.
+# Real Cortex-M3 GNU14 full BIN A/B: 52952 -> 52876 bytes, SRAM unchanged.
+# This is not a Windows GCC15.3 native or physical acceptance result.
+$EspCommandUiNoInlineOnceSources = @(
+    "src/kernel.c"
+    "src/kernel/application_commands.c"
+    "src/kernel/command_service.c"
+    "src/kernel/oled_console.c"
+    "src/kernel/oled_status_bar.c"
+)
+
 # On electrically qualified STM32-owned ESP builds use the union of
-# (a) the four ESP ROM owner/bridge LTO modules and (b) the already
-# accepted split Wi-Fi application/NodeLink LTO modules. This keeps
-# USB IRQ, scheduler context switching, watchdog and flash writer
-# outside LTO while recovering sufficient flash margin for GPIO0/EN.
+# (a) the four ESP ROM owner/bridge LTO modules and (b) the accepted
+# split application/NodeLink plus seven source-tested non-IRQ modules.
+# Keep USB IRQ, scheduler context switching, watchdog and Flash writers
+# outside LTO while recovering Flash for the future read-only relay.
 # The OFF/default firmware profile remains unchanged.
 $EspBridgePartialLtoSources = @(
     "src/drivers/esp_gpio_board_v0.c"
@@ -253,10 +318,12 @@ $EspBridgePartialLtoSources = @(
     "src/kernel/usb_management.c"
 )
 
-# Preserve the optimized normal9 firmware baseline. For the CURRENT CH340
-# BOOT/EN + STM32 USART2 ESP topology, LTO touches ONLY these application,
-# Wi-Fi and diagnostic units. Never LTO the USB IRQ, scheduler context switch,
-# watchdog or flash writer in this profile. Native ARM A/B: 52,164 -> 50,328B.
+# Preserve the optimized normal9 firmware baseline. For the CH340
+# BOOT/EN + STM32 USART2 ESP topology, selectively LTO application,
+# Wi-Fi, non-IRQ graphics and binary framing. Never LTO USB IRQ,
+# scheduler context switch, watchdog or any Flash writer in this profile.
+# ESP01-016 normal23 GNU14 A/B: 53,240 -> 52,952B; Windows GCC15.3
+# is the required authoritative acceptance compiler.
 $EspSplitWifiPartialLtoSources = @(
     "src/drivers/deus_node_link.c"
     "src/drivers/wifi_node_extension_v0.c"
@@ -273,6 +340,14 @@ $EspSplitWifiPartialLtoSources = @(
     "src/kernel/oled_status_bar.c"
     "src/kernel/scheduler_diagnostics.c"
     "src/kernel/usb_management.c"
+    # Pure framing and graphical draw routines; no flash writers, ISRs.
+    "src/kernel/binary_frame.c"
+    "src/drivers/ssd1306.c"
+    "src/gfx/font5x6.c"
+    "src/gfx/font5x7.c"
+    "src/gfx/mono_fb.c"
+    "src/gfx/text_renderer.c"
+    "src/kernel/oled_ui_layout.c"
 )
 if (@($EspSplitWifiPartialLtoSources | Where-Object { $SourcePaths -notcontains $_ }).Count -ne 0) {
     throw "ESP WiFi LTO source list drift"
@@ -280,13 +355,21 @@ if (@($EspSplitWifiPartialLtoSources | Where-Object { $SourcePaths -notcontains 
 for ($i = 0; $i -lt $SourcePaths.Count; ++$i) {
     $Source = Join-Path $ProjectRoot $SourcePaths[$i].Replace("/","\")
     $Object = Join-Path $OutputDir $ObjectNames[$i]
-    $Optimization = if ($SizeOptimizedSources -contains $SourcePaths[$i]) {
+    $Optimization = if (
+        ($SizeOptimizedSources -contains $SourcePaths[$i]) -or
+        (($EspStm32BoardQualified -or $EspSplitAdapterBoot) -and
+         ($EspFlashCompactSizeSources -contains $SourcePaths[$i]))
+    ) {
         "-Os"
     } else {
         "-O2"
     }
 
     $CompileFlags = @($Optimization)
+    if (($EspStm32BoardQualified -or $EspSplitAdapterBoot) -and
+        ($EspCommandUiNoInlineOnceSources -contains $SourcePaths[$i])) {
+        $CompileFlags += "-fno-inline-functions-called-once"
+    }
     if (($EspStm32BoardQualified -and
          (($EspBridgePartialLtoSources -contains $SourcePaths[$i]) -or
           ($EspSplitWifiPartialLtoSources -contains $SourcePaths[$i]))) -or
@@ -318,7 +401,7 @@ $Bin = Join-Path $OutputDir "os.bin"
 $LinkArgs = [System.Collections.Generic.List[string]]::new()
 if ($EspStm32BoardQualified -or $EspSplitAdapterBoot) {
     $LinkArgs.Add("-flto")
-    Write-Host ("ESP_ARM_PARTIAL_LTO={0}" -f $(if ($EspStm32BoardQualified) { "QUALIFIED_ESP_OWNER_AND_SPLIT_WIFI_EIGHTEEN_NON_IRQ_MODULES" } else { "CURRENT_SPLIT_WIFI_FIFTEEN_NON_IRQ_MODULES" }))
+    Write-Host ("ESP_ARM_PARTIAL_LTO={0}" -f $(if ($EspStm32BoardQualified) { "QUALIFIED_ESP_OWNER_AND_SPLIT_WIFI_TWENTYFIVE_SELECTED_MODULES" } else { "CURRENT_SPLIT_WIFI_TWENTYTWO_SELECTED_MODULES" }))
 }
 foreach ($Arg in @(
     "-mcpu=cortex-m3",

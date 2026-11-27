@@ -3,6 +3,9 @@
  */
 #include <stdint.h>
 #include <stddef.h>
+#ifdef DEUS_NODE_RAM_CLIENT_V0_ENABLE
+#include <string.h>
+#endif
 #include "deus_node_link.h"
 #include "drivers/usart2_node.h"
 #include "kernel/node_transport.h"
@@ -35,6 +38,31 @@ static uint32_t node_jobs_bad_crc;
 static uint32_t node_last_job_crc32;
 static uint8_t node_last_job_valid;
 
+#ifdef DEUS_NODE_RAM_CLIENT_V0_ENABLE
+/* RAM V0 reuses node_controller.request_bytes for request correlation.
+ * State is one 28 B reply plus 3 B used/capability, not a RAM mirror. */
+#define NODE_RAM_DEADLINE_MS 650u
+static node_transport_ram_result_t node_ram_result;
+static uint16_t node_ram_used;
+static uint8_t node_ram_capable;
+static uint16_t node_ram_rd16(const uint8_t *p)
+{
+    return (uint16_t)((uint16_t)p[0]|((uint16_t)p[1]<<8));
+}
+static __attribute__((noinline)) void node_ram_reset(void)
+{
+    node_ram_result.valid=0u;
+    node_ram_used=0u;
+    node_ram_capable=0u;
+}
+static int node_ram_pending(void)
+{
+    return node_controller.pending &&
+        node_controller.pending_type>=DEUS_RAM_CAPS &&
+        node_controller.pending_type<=DEUS_RAM_CRC32;
+}
+#endif
+
 static void node_fail_closed(void)
 {
     usart2_node_rx_disarm();
@@ -44,6 +72,9 @@ static void node_fail_closed(void)
     node_wifi.remote_error=0u;
     node_wifi.pending_request.type=0u;
     node_last_job_valid = 0u;
+#ifdef DEUS_NODE_RAM_CLIENT_V0_ENABLE
+    node_ram_reset();
+#endif
     ++node_restarts_required;
 }
 
@@ -63,6 +94,9 @@ void node_transport_init(uint32_t now_ms)
     dnl_stream_init(&node_stream);
     dnl_controller_init(&node_controller);
     deus_node_wifi_client_v0_init(&node_wifi);
+#ifdef DEUS_NODE_RAM_CLIENT_V0_ENABLE
+    node_ram_reset();
+#endif
     node_last_service_ms = now_ms;
     node_last_nonce = 0u;
     node_maintenance_owned = 0u;
@@ -181,6 +215,113 @@ void node_transport_wifi_snapshot_get(node_transport_wifi_snapshot_t *out)
     out->result=node_wifi.last_reply;
 }
 
+#ifdef DEUS_NODE_RAM_CLIENT_V0_ENABLE
+int node_transport_ram_request(uint8_t op,const uint8_t *p,
+                               uint8_t n,uint32_t now_ms)
+{
+    dnl_frame_t f;
+    size_t wire_length=0u;
+    uint16_t offset=0u;
+    if(node_maintenance_owned || !node_controller.ready ||
+       node_controller.pending || !node_controller.session_id ||
+       node_controller.last_sequence==UINT16_MAX ||
+       op<DEUS_RAM_CAPS || op>DEUS_RAM_CRC32 ||
+       n>DNL_MAX_PAYLOAD || (n && !p) ||
+       (op!=DEUS_RAM_CAPS && !node_ram_capable))return 0;
+    if(op==DEUS_RAM_APPEND || op==DEUS_RAM_READ){
+        if(n<3u)return 0;
+        offset=node_ram_rd16(p);
+        if(op==DEUS_RAM_APPEND){
+            if(offset!=node_ram_used || n-2u>DEUS_NODE_RAM_CAPACITY-node_ram_used)return 0;
+        }else if(n!=3u || !p[2] || p[2]>DEUS_NODE_RAM_READ_MAX ||
+                 offset>node_ram_used || p[2]>node_ram_used-offset)return 0;
+    }else if(n!=0u)return 0;
+    f.type=op;f.session_id=node_controller.session_id;
+    f.sequence=(uint16_t)(node_controller.last_sequence+1u);f.payload_length=n;
+    if(n)memcpy(f.payload,p,n);
+    if(dnl_encode(&f,node_controller.request_bytes,DNL_MAX_FRAME,&wire_length)!=DNL_OK ||
+       !wire_length || wire_length>DNL_MAX_FRAME)return 0;
+    node_controller.last_sequence=f.sequence;
+    node_controller.pending=1u;
+    node_controller.pending_type=op;
+    node_controller.retry_count=0u;
+    node_controller.requested_job_length=0u;
+    node_controller.request_length=(uint8_t)wire_length;
+    node_ram_result.valid=0u;
+    node_pending_sent_ms=now_ms;
+    if(!usart2_node_write_frame(node_controller.request_bytes,(uint32_t)wire_length)){
+        node_fail_closed();return 0;
+    }
+    return 1;
+}
+int node_transport_ram_waiting_ping(void)
+{
+    return !node_maintenance_owned && node_controller.ready &&
+        node_controller.pending && node_controller.pending_type==DNL_PING;
+}
+int node_transport_ram_result_get(node_transport_ram_result_t *out)
+{
+    if(!out || !node_ram_result.valid)return 0;
+    *out=node_ram_result;return 1;
+}
+/* Called only after DNL CRC/length validation in the actual stream parser.
+ * Bad/foreign/late response cannot consume pending. Correlated remote
+ * error except legacy CAPS UNSUPPORTED requires new session, never replay. */
+static __attribute__((noinline)) int node_ram_receive(const dnl_frame_t *f,uint32_t arrival)
+{
+    const uint8_t *req=node_controller.request_bytes+DNL_HEADER_BYTES;
+    const uint8_t op=node_controller.pending_type;
+    const uint8_t n=f->payload_length;
+    uint16_t used=node_ram_used;
+    if(f->session_id!=node_controller.session_id ||
+       f->sequence!=node_controller.last_sequence ||
+       (uint32_t)(arrival-node_pending_sent_ms)>NODE_RAM_DEADLINE_MS)return DNL_DROP;
+    if(f->type==DNL_ERROR){
+        if(n!=2u || f->payload[1]!=op ||
+           !f->payload[0] || f->payload[0]>DNL_ERR_NOT_READY)return DNL_DROP;
+        if(op!=DEUS_RAM_CAPS || f->payload[0]!=DNL_ERR_UNSUPPORTED || node_ram_capable){
+            node_fail_closed();return DNL_REMOTE_ERROR;
+        }
+        node_ram_reset();used=0u;
+    }else{
+        if(f->type!=(uint8_t)(op|0x80u))return DNL_DROP;
+        switch(op){
+        case DEUS_RAM_CAPS:
+            if(n!=6u || node_ram_rd16(f->payload)!=1u ||
+               node_ram_rd16(f->payload+2)!=DEUS_NODE_RAM_CAPACITY ||
+               node_ram_rd16(f->payload+4)!=(DEUS_NODE_RAM_APPEND_MAX|
+                   (DEUS_NODE_RAM_READ_MAX<<8)))return DNL_DROP;
+            node_ram_capable=1u;break;
+        case DEUS_RAM_CLEAR:
+            if(n)return DNL_DROP;
+            used=0u;break;
+        case DEUS_RAM_APPEND:
+            used=(uint16_t)(used+node_controller.request_length-DNL_FRAME_OVERHEAD-2u);
+            if(n!=2u || node_ram_rd16(f->payload)!=used)return DNL_DROP;
+            break;
+        case DEUS_RAM_READ:
+            if(n!=(uint8_t)(3u+req[2]) || f->payload[0]!=req[0] ||
+               f->payload[1]!=req[1] || f->payload[2]!=req[2])return DNL_DROP;
+            break;
+        case DEUS_RAM_CRC32:
+            if(n!=6u || node_ram_rd16(f->payload)!=used)return DNL_DROP;
+            break;
+        default:return DNL_DROP;
+        }
+    }
+    node_ram_used=used;
+    node_ram_result.type=f->type;
+    node_ram_result.error=f->type==DNL_ERROR?f->payload[0]:0u;
+    node_ram_result.length=n;
+    memset(node_ram_result.payload,0,sizeof(node_ram_result.payload));
+    if(n)memcpy(node_ram_result.payload,f->payload,n);
+    node_ram_result.valid=1u;
+    node_controller.pending=0u;
+    node_controller.retry_count=0u;
+    return f->type==DNL_ERROR?DNL_REMOTE_ERROR:DNL_OK;
+}
+#endif
+
 static void node_accept_frame(const dnl_frame_t *frame,
                               uint32_t last_byte_arrival_ms,
                               uint32_t now_ms)
@@ -188,6 +329,14 @@ static void node_accept_frame(const dnl_frame_t *frame,
     uint8_t raw[DNL_MAX_FRAME];
     size_t n = 0u;
     int status;
+#ifdef DEUS_NODE_RAM_CLIENT_V0_ENABLE
+    if(node_ram_pending()){
+        status=node_ram_receive(frame,last_byte_arrival_ms);
+        if(status==DNL_OK){++node_frames;node_last_ping_ms=now_ms;}
+        else ++node_dropped;
+        return;
+    }
+#endif
     uint8_t was_pending_wifi=(uint8_t)(
         deus_node_wifi_client_v0_pending_deadline(&node_controller)!=0u);
 
@@ -330,6 +479,9 @@ void node_transport_service(uint32_t now_ms)
         uint32_t wifi_deadline =
             deus_node_wifi_client_v0_pending_deadline(&node_controller);
         uint32_t deadline = wifi_deadline ? wifi_deadline :
+#ifdef DEUS_NODE_RAM_CLIENT_V0_ENABLE
+            node_ram_pending() ? NODE_RAM_DEADLINE_MS :
+#endif
             dnl_response_timeout_ms(node_controller.pending_type);
         if (deadline != 0u &&
             (uint32_t)(now_ms - node_pending_sent_ms) > deadline) {
@@ -386,6 +538,9 @@ int node_transport_maintenance_enter(void)
     node_wifi.pending_request.type=0u;
     node_wifi.remote_error=0u;
     node_last_job_valid = 0u;
+#ifdef DEUS_NODE_RAM_CLIENT_V0_ENABLE
+    node_ram_reset();
+#endif
     node_maintenance_owned = 1u;
     return 1;
 }
@@ -406,6 +561,9 @@ void node_transport_maintenance_leave(void)
     node_wifi.pending_request.type=0u;
     node_wifi.remote_error=0u;
     node_last_job_valid = 0u;
+#ifdef DEUS_NODE_RAM_CLIENT_V0_ENABLE
+    node_ram_reset();
+#endif
     node_maintenance_owned = 0u;
 }
 

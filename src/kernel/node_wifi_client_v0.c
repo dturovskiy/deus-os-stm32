@@ -7,8 +7,13 @@
 
 static int wifi_opcode(uint8_t type)
 {
+#ifdef DEUS_WIFI_STA_OPEN_V1_ENABLE
+    return type>=DEUS_WIFI_CMD_CAPS &&
+           type<=DEUS_WIFI_CMD_STA_DISCONNECT;
+#else
     return type>=DEUS_WIFI_CMD_CAPS &&
            type<=DEUS_WIFI_CMD_SCAN_AP_PAGE;
+#endif
 }
 static void clear_reply(deus_node_wifi_client_v0_t *wifi)
 {
@@ -33,6 +38,11 @@ uint32_t deus_node_wifi_client_v0_pending_deadline(const dnl_controller_t *c)
 {
     if (!c || !c->pending || !wifi_opcode(c->pending_type))
         return 0u;
+#ifdef DEUS_WIFI_STA_OPEN_V1_ENABLE
+    if(c->pending_type==DEUS_WIFI_CMD_STA_OPEN_JOIN ||
+       c->pending_type==DEUS_WIFI_CMD_STA_DISCONNECT)
+        return DEUS_NODE_WIFI_START_DEADLINE_MS;
+#endif
     return c->pending_type==DEUS_WIFI_CMD_SCAN_START ?
            DEUS_NODE_WIFI_START_DEADLINE_MS :
            DEUS_NODE_WIFI_REQ_DEADLINE_MS;
@@ -144,6 +154,10 @@ int deus_node_wifi_client_v0_timeout(
      * never replay, even byte-identically, across a possible reset.
      */
     if (c->pending_type==DEUS_WIFI_CMD_SCAN_START ||
+#ifdef DEUS_WIFI_STA_OPEN_V1_ENABLE
+        c->pending_type==DEUS_WIFI_CMD_STA_OPEN_JOIN ||
+        c->pending_type==DEUS_WIFI_CMD_STA_DISCONNECT ||
+#endif
         c->retry_count!=0u) {
         fail_closed(wifi,c);
         return DNL_REHANDSHAKE_REQUIRED;

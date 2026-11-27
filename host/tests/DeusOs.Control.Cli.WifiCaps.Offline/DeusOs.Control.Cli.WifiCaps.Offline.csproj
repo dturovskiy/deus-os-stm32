@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsTestProject>false</IsTestProject>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/DeusOs.Control.Core/DeusOs.Control.Core.csproj" />
+    <Compile Include="../../src/DeusOs.Control.Cli/WifiCapsBusyAdmission.cs"
+             Link="WifiCapsBusyAdmission.cs" />
+  </ItemGroup>
+</Project>

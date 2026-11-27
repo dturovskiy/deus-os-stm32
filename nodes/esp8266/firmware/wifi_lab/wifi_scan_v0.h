@@ -42,4 +42,7 @@ int deus_wifi_scan_v0_start(uint32_t now_ms);
 /* Call periodically from a future dedicated ESP task; no UART starvation. */
 void deus_wifi_scan_v0_poll(uint32_t now_ms);
 void deus_wifi_scan_v0_snapshot(deus_wifi_scan_v0_t *out);
+#ifdef DEUS_WIFI_RF_TRACE_V1_ENABLE
+uint32_t deus_wifi_scan_v0_trace_metrics(void);
+#endif
 #endif

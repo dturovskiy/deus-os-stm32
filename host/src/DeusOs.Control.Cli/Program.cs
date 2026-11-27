@@ -585,10 +585,19 @@ internal static class Program
         DeusDeviceSession session, string action,
         uint generation = 0, byte index = 0, byte offset = 0)
     {
-        var command = await session.ExecuteAsync(
-            (client, token) => client.NodeWifiAsync(
-                action, generation, index, offset, token),
-            CancellationToken.None);
+        // Pure admission is independently executable against synthetic
+        // CommandService BUSY/PING responses, not only native-compilable.
+        // SCAN_START is non-idempotent and may never be resubmitted.
+        var command = await WifiCapsBusyAdmission.SubmitAsync(
+            action,
+            () => session.ExecuteAsync(
+                (client, token) => client.NodeWifiAsync(
+                    action, generation, index, offset, token),
+                CancellationToken.None),
+            () => session.ExecuteAsync(
+                (client, token) => client.NodeStatAsync(token),
+                CancellationToken.None),
+            () => Task.Delay(120));
         EnsureSuccess(command, "wifi " + action);
         var expected = action switch
         {

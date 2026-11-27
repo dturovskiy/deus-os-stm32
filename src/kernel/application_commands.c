@@ -93,18 +93,12 @@ static void application_commands_write_runtime_status(
     command_service_context_t *context,
     const application_runtime_bridge_status_t *status)
 {
-    application_commands_write(context, " APP_ACTIVE_ID=");
-    application_commands_write_hex32(context, status->active_id);
-    application_commands_write(context, " APP_FAULT_COUNT=");
-    application_commands_write_hex32(context, status->fault_count);
-    application_commands_write(context, " APP_EVENT_COUNT=");
-    application_commands_write_hex32(context, status->event_count);
-    application_commands_write(context, " APP_VIEW_REVISION=");
-    application_commands_write_hex32(context, status->view_revision);
-    application_commands_write(context, " APP_LAST_EVENT_TYPE=");
-    application_commands_write_hex32(context, status->last_event_type);
-    application_commands_write(context, " APP_LAST_EVENT_SOURCE=");
-    application_commands_write_hex32(context, status->last_event_source);
+    command_service_write_prefixed_hex_field(context, " APP_", "ACTIVE_ID=", status->active_id);
+    command_service_write_prefixed_hex_field(context, " APP_", "FAULT_COUNT=", status->fault_count);
+    command_service_write_prefixed_hex_field(context, " APP_", "EVENT_COUNT=", status->event_count);
+    command_service_write_prefixed_hex_field(context, " APP_", "VIEW_REVISION=", status->view_revision);
+    command_service_write_prefixed_hex_field(context, " APP_", "LAST_EVENT_TYPE=", status->last_event_type);
+    command_service_write_prefixed_hex_field(context, " APP_", "LAST_EVENT_SOURCE=", status->last_event_source);
     application_commands_write(context, "\r\n");
 }
 
@@ -117,8 +111,7 @@ static command_service_status_t application_commands_applist(
     uint32_t index;
     const uint16_t active_id = status.active_id;
 
-    application_commands_write(context, "APP_RUNTIME_ABI=");
-    application_commands_write_hex32(context, APPLICATION_RUNTIME_ABI_VERSION);
+    command_service_write_prefixed_hex_field(context, "APP_", "RUNTIME_ABI=", APPLICATION_RUNTIME_ABI_VERSION);
     application_commands_write(context, " APP_REGISTRY_COUNT=");
     application_commands_write_hex32(
         context,
@@ -139,14 +132,11 @@ static command_service_status_t application_commands_applist(
             return COMMAND_SERVICE_STATUS_INTERNAL_ERROR;
         }
 
-        application_commands_write(context, "APP_ID=");
-        application_commands_write_hex32(context, descriptor->id);
+        command_service_write_prefixed_hex_field(context, "APP_", "ID=", descriptor->id);
         application_commands_write(context, " NAME=");
         application_commands_write(context, descriptor->name);
-        application_commands_write(context, " ABI=");
-        application_commands_write_hex32(context, descriptor->abi_version);
-        application_commands_write(context, " FLAGS=");
-        application_commands_write_hex32(context, descriptor->flags);
+        command_service_write_hex_field(context, " ABI=", descriptor->abi_version);
+        command_service_write_hex_field(context, " FLAGS=", descriptor->flags);
         application_commands_write(context, " STATE=");
         application_commands_write(
             context,
@@ -188,8 +178,7 @@ static command_service_status_t application_commands_appstart(
         return COMMAND_SERVICE_STATUS_INTERNAL_ERROR;
     }
 
-    application_commands_write(context, "APP_START_OK ID=");
-    application_commands_write_hex32(context, id);
+    command_service_write_prefixed_hex_field(context, "APP_", "START_OK ID=", id);
     application_commands_write(context, " ACTIVE_ID=");
     application_commands_write_hex32(
         context,

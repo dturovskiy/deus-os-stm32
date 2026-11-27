@@ -18,13 +18,27 @@ static uint32_t rd32(const uint8_t *p)
 }
 static int command_known(uint8_t command)
 {
+#ifdef DEUS_WIFI_STA_OPEN_V1_ENABLE
+    return command>=DEUS_WIFI_CMD_CAPS &&
+           command<=DEUS_WIFI_CMD_STA_DISCONNECT;
+#else
     return command>=DEUS_WIFI_CMD_CAPS &&
            command<=DEUS_WIFI_CMD_SCAN_AP_PAGE;
+#endif
 }
 static int request_valid(const dnl_frame_t *r)
 {
     if (r==0 || r->session_id==0u || r->sequence==0u ||
         !command_known(r->type)) return 0;
+#ifdef DEUS_WIFI_STA_OPEN_V1_ENABLE
+    if (r->type==DEUS_WIFI_CMD_STA_OPEN_JOIN)
+        return r->payload_length==5u &&
+               rd32(r->payload)!=0u &&
+               r->payload[4]<DEUS_WIFI_EXT_MAX_APS;
+    if (r->type==DEUS_WIFI_CMD_STA_STATUS ||
+        r->type==DEUS_WIFI_CMD_STA_DISCONNECT)
+        return r->payload_length==0u;
+#endif
     if (r->type!=DEUS_WIFI_CMD_SCAN_AP_PAGE)
         return r->payload_length==0u;
     return r->payload_length==6u &&
@@ -79,6 +93,11 @@ int deus_wifi_ext_make_request_v0(uint8_t command,uint16_t sequence,
         if (generation==0u || index>=DEUS_WIFI_EXT_MAX_APS ||
             offset>DEUS_WIFI_EXT_MAX_SSID)
             return DEUS_WIFI_EXT_BAD_MESSAGE;
+#ifdef DEUS_WIFI_STA_OPEN_V1_ENABLE
+    } else if (command==DEUS_WIFI_CMD_STA_OPEN_JOIN) {
+        if (generation==0u || index>=DEUS_WIFI_EXT_MAX_APS ||
+            offset!=0u)return DEUS_WIFI_EXT_BAD_MESSAGE;
+#endif
     } else if (generation!=0u || index!=0u || offset!=0u) {
         return DEUS_WIFI_EXT_BAD_MESSAGE;
     }
@@ -91,6 +110,12 @@ int deus_wifi_ext_make_request_v0(uint8_t command,uint16_t sequence,
         wr32(next.payload,generation);
         next.payload[4]=index;
         next.payload[5]=offset;
+#ifdef DEUS_WIFI_STA_OPEN_V1_ENABLE
+    } else if (command==DEUS_WIFI_CMD_STA_OPEN_JOIN) {
+        next.payload_length=5u;
+        wr32(next.payload,generation);
+        next.payload[4]=index;
+#endif
     }
     *out=next;
     return DEUS_WIFI_EXT_OK;
@@ -102,7 +127,11 @@ int deus_wifi_ext_respond_snapshot_v0(const dnl_frame_t *request,
     uint8_t index,offset,length,page_length;
     if (request==0 || out==0)return DEUS_WIFI_EXT_BAD_ARGUMENT;
     if (!request_valid(request))return DEUS_WIFI_EXT_BAD_MESSAGE;
-    if (request->type==DEUS_WIFI_CMD_SCAN_START)
+    if (request->type==DEUS_WIFI_CMD_SCAN_START
+#ifdef DEUS_WIFI_STA_OPEN_V1_ENABLE
+        || request->type>=DEUS_WIFI_CMD_STA_OPEN_JOIN
+#endif
+    )
         return DEUS_WIFI_EXT_ACTION_REQUIRED;
     if (request->type!=DEUS_WIFI_CMD_CAPS && !snapshot_valid(snapshot))
         return DEUS_WIFI_EXT_BAD_ARGUMENT;
@@ -112,7 +141,11 @@ int deus_wifi_ext_respond_snapshot_v0(const dnl_frame_t *request,
         reply.payload_length=8u;
         reply.payload[0]=DEUS_WIFI_EXT_MAJOR;
         reply.payload[1]=DEUS_WIFI_EXT_MINOR;
+#ifdef DEUS_WIFI_STA_OPEN_V1_ENABLE
+        reply.payload[2]=3u; /* scan + BENCH open-only join, no passwords */
+#else
         reply.payload[2]=1u; /* on-demand async scan, no join/credentials */
+#endif
         reply.payload[3]=DEUS_WIFI_EXT_MAX_APS;
         reply.payload[4]=DEUS_WIFI_EXT_MAX_SSID;
         reply.payload[5]=DEUS_WIFI_EXT_PAGE_MAX;
@@ -209,11 +242,43 @@ int deus_wifi_ext_read_response_v0(const dnl_frame_t *request,
     }
     if (reply->type!=(uint8_t)(request->type|0x80u))
         return DEUS_WIFI_EXT_INCOMPATIBLE;
+#ifdef DEUS_WIFI_STA_OPEN_V1_ENABLE
+    if (request->type>=DEUS_WIFI_CMD_STA_OPEN_JOIN) {
+        uint8_t need=(uint8_t)(request->type==DEUS_WIFI_CMD_STA_STATUS?
+                               21u:5u);
+        if(reply->payload_length!=need || reply->payload[0]>5u)
+            return DEUS_WIFI_EXT_INCOMPATIBLE;
+        next.state=reply->payload[0];
+        next.generation=rd32(reply->payload+1);
+        if (request->type==DEUS_WIFI_CMD_STA_OPEN_JOIN &&
+            (next.state!=2u || next.generation==0u))
+            return DEUS_WIFI_EXT_INCOMPATIBLE;
+        if (request->type==DEUS_WIFI_CMD_STA_DISCONNECT &&
+            next.state!=1u)
+            return DEUS_WIFI_EXT_INCOMPATIBLE;
+        if(request->type==DEUS_WIFI_CMD_STA_STATUS) {
+            next.last_error=(int32_t)rd32(reply->payload+5);
+            next.sta_ipv4=rd32(reply->payload+9);
+            next.sta_netmask=rd32(reply->payload+13);
+            next.sta_gateway=rd32(reply->payload+17);
+            if(next.state!=4u &&
+               (next.sta_ipv4!=0u ||
+                next.sta_netmask!=0u || next.sta_gateway!=0u))
+                return DEUS_WIFI_EXT_INCOMPATIBLE;
+        }
+        *out=next;
+        return DEUS_WIFI_EXT_OK;
+    }
+#endif
     if (reply->type==DEUS_WIFI_REPLY_CAPS) {
         if (reply->payload_length!=8u ||
             reply->payload[0]!=DEUS_WIFI_EXT_MAJOR ||
             reply->payload[1]!=DEUS_WIFI_EXT_MINOR ||
+#ifdef DEUS_WIFI_STA_OPEN_V1_ENABLE
+            reply->payload[2]!=3u ||
+#else
             reply->payload[2]!=1u ||
+#endif
             reply->payload[3]!=DEUS_WIFI_EXT_MAX_APS ||
             reply->payload[4]!=DEUS_WIFI_EXT_MAX_SSID ||
             reply->payload[5]!=DEUS_WIFI_EXT_PAGE_MAX ||

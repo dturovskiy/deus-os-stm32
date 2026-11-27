@@ -346,6 +346,28 @@ void command_service_write_hex_line(
     (void)command_service_write(context, "\r\n");
 }
 
+void __attribute__((noinline,noclone)) command_service_write_hex_field(
+    command_service_context_t *context,const char *label,uint32_t value)
+{
+    (void)command_service_write(context,label);
+    (void)command_service_write_hex32(context,value);
+}
+void __attribute__((noinline,noclone)) command_service_write_prefixed_hex_field(
+    command_service_context_t *context,const char *prefix,const char *suffix,
+    uint32_t value)
+{
+    if(command_service_write(context,prefix)==COMMAND_SERVICE_STATUS_OK)
+        (void)command_service_write(context,suffix);
+    (void)command_service_write_hex32(context,value);
+}
+void __attribute__((noinline,noclone)) command_service_write_prefixed_hex_line(
+    command_service_context_t *context,const char *prefix,const char *suffix,
+    uint32_t value)
+{
+    command_service_write_prefixed_hex_field(context,prefix,suffix,value);
+    (void)command_service_write(context,"\r\n");
+}
+
 static void command_service_write_command_descriptor(
     command_service_context_t *context,
     const command_service_descriptor_t *descriptor)

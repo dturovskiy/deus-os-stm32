@@ -171,6 +171,14 @@ void command_service_write_hex_line(
     command_service_context_t *context,
     const char *label,
     uint32_t value);
+/* Compact equivalent of label+hex and prefix+suffix label+hex.
+ * Split label is one logical write; hex/CRLF attempts stay independent. */
+void command_service_write_hex_field(command_service_context_t *context,
+    const char *label,uint32_t value);
+void command_service_write_prefixed_hex_field(command_service_context_t *context,
+    const char *prefix,const char *suffix,uint32_t value);
+void command_service_write_prefixed_hex_line(command_service_context_t *context,
+    const char *prefix,const char *suffix,uint32_t value);
 command_service_status_t command_service_execute_help(
     const command_service_request_t *request,
     command_service_context_t *context);

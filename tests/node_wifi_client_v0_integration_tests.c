@@ -139,6 +139,29 @@ int main(void)
     uint8_t j;
     uint32_t now=110u;
 
+    /* Real normal24 WIFI CAPS RpcStatus 0/3 can be explained by the
+     * autonomous 1-second PING owning shared DNL pending at command time.
+     * This is a deterministic race model, not a new physical RPC proof.
+     * A refused CAPS must not serialize any new Wi-Fi request to UART. */
+    begin_session(NONCE_B);
+    {
+        size_t ping_length=0u, refused_length=77u;
+        T(dnl_controller_request(&controller,DNL_PING,0,0,
+            wire,sizeof(wire),&ping_length)==DNL_OK);
+        T(controller.ready==1u && controller.pending==1u &&
+          controller.pending_type==DNL_PING);
+        T(deus_node_wifi_client_v0_request(&wifi,&controller,
+            DEUS_WIFI_CMD_CAPS,0,0,0,120u,reply,sizeof(reply),
+            &refused_length)==DNL_NOT_READY_OR_BUSY);
+        T(refused_length==0u && controller.pending==1u &&
+          controller.pending_type==DNL_PING &&
+          wifi.has_last_reply==0u);
+        T(deus_wifi_node_dispatch_v0_process(&esp,wire,ping_length,
+            125u,reply,sizeof(reply),&reply_length)==DNL_OK);
+        T(dnl_controller_receive(&controller,reply,reply_length)==DNL_OK);
+        T(controller.ready==1u && controller.pending==0u);
+    }
+
     begin_session(NONCE_A);
     request(DEUS_WIFI_CMD_CAPS,0,0,0,now);
     deliver(now+5u);

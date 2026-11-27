@@ -34,6 +34,18 @@ enum {
     DEUS_WIFI_REPLY_SCAN_STATUS=0x87,
     DEUS_WIFI_REPLY_SCAN_AP_PAGE=0x88
 };
+#ifdef DEUS_WIFI_STA_OPEN_V1_ENABLE
+/* BENCH source-only: OPEN AP identified from current scan; no SSID/PSK
+ * payload and no WPA provisioning over unauthenticated CRC-only DNL. */
+enum {
+    DEUS_WIFI_CMD_STA_OPEN_JOIN=0x09,
+    DEUS_WIFI_CMD_STA_STATUS=0x0A,
+    DEUS_WIFI_CMD_STA_DISCONNECT=0x0B,
+    DEUS_WIFI_REPLY_STA_OPEN_JOIN=0x89,
+    DEUS_WIFI_REPLY_STA_STATUS=0x8A,
+    DEUS_WIFI_REPLY_STA_DISCONNECT=0x8B
+};
+#endif
 enum {
     DEUS_WIFI_EXT_OK=0,
     DEUS_WIFI_EXT_BAD_ARGUMENT=1,
@@ -54,6 +66,13 @@ typedef struct {
     uint8_t channel, authmode;
     int8_t rssi_dbm;
     uint8_t page[DEUS_WIFI_EXT_PAGE_MAX];
+#ifdef DEUS_WIFI_STA_OPEN_V1_ENABLE
+    /* Optional nonsecret STA status; SDK raw IPv4 address representation.
+     * No SSID/PSK is part of any network response. */
+    uint32_t sta_ipv4;
+    uint32_t sta_netmask;
+    uint32_t sta_gateway;
+#endif
 } deus_wifi_ext_result_v0_t;
 
 /* Caller owns negotiated session_id, monotonic sequence, and timeout.

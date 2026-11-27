@@ -216,13 +216,18 @@ public sealed class DeusDeviceClient : IAsyncDisposable
                            apIndex.ToString(System.Globalization.CultureInfo.InvariantCulture),
                            ssidOffset.ToString(System.Globalization.CultureInfo.InvariantCulture) };
         }
+        // STA status exists only on the explicitly qualified Normal32 source.
+        // Registry count alone also matches older scan-only firmware.
+        else if (operation == "ip" && generation == 0u && apIndex == 0 && ssidOffset == 0 &&
+                 SystemInfo?.SourceTree == "fbafdad9a69317c5615dbcfed03816bbe697dfaa")
+            args = new[] { operation };
         else if ((operation == "caps" || operation == "scan" ||
                   operation == "status" || operation == "result") &&
                  generation == 0u && apIndex == 0 && ssidOffset == 0)
             args = new[] { operation };
         else
             throw new ArgumentException(
-                "Node Wi-Fi accepts caps, scan, status, result, or bounded AP page.",
+                "Node Wi-Fi accepts caps, scan, status, result, bounded AP page, or ip on qualified Normal32.",
                 nameof(operation));
         return RpcAsync(ProtocolConstants.RpcNodeWifi,args,
                         cancellationToken:cancellationToken);

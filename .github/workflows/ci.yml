@@ -101,7 +101,7 @@ jobs:
               exit 1
             fi
             case "$item" in
-              *.py|scripts/bench/*|scripts/gate3_operator/*|scripts/gate4_entry/*|scripts/operator_bundle_guard/*)
+              *.py|scripts/bench/*|host/bench/*|*operator_failpath*.sh|scripts/normal10_swd_readonly_backup.ps1|scripts/build_wifi_arm_offline_candidate.ps1|scripts/prepare_wifi_arm_windows_inputs.ps1|scripts/wifi_arm_candidate_build_inputs_20261110.sha256|scripts/gate3_operator/*|scripts/gate4_entry/*|scripts/operator_bundle_guard/*)
                 echo "INTERNAL_OPERATOR_TOOLING_TRACKED=$item" >&2
                 exit 1
                 ;;

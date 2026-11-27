@@ -35,6 +35,24 @@ typedef struct {
     deus_wifi_ext_result_v0_t result;
 } node_transport_wifi_snapshot_t;
 void node_transport_wifi_snapshot_get(node_transport_wifi_snapshot_t *out);
+#ifdef DEUS_NODE_RAM_CLIENT_V0_ENABLE
+/* Optional task0 client. One shared DNL controller and one bounded reply;
+ * no 1024-byte STM32 mirror, no boot auto-HELLO or retries. Only nonsecret
+ * bench data: DNL session/CRC is not cryptographic authentication. */
+#include "node_ram_v0.h"
+typedef struct {
+    uint8_t valid, type, error, length;
+    uint8_t payload[DNL_MAX_PAYLOAD];
+} node_transport_ram_result_t;
+/* Explicit CAPS first in each fresh session. Payload format is RAM V0.
+ * A refused request sends nothing; admitted requests invalidate last reply. */
+int node_transport_ram_request(uint8_t opcode,const uint8_t *payload,
+                               uint8_t length,uint32_t now_ms);
+int node_transport_ram_result_get(node_transport_ram_result_t *out);
+/* True only for an already outstanding background PING, not a RAM request.
+ * The app may wait before submitting its first CAPS; never replay a write. */
+int node_transport_ram_waiting_ping(void);
+#endif
 typedef struct {
     uint32_t frames;
     uint32_t dropped;
