@@ -203,7 +203,7 @@ Gate 0 was published at `1fe0315916deaf551dc0249f2dffb424abd5e7dc`. Gate 1 then 
 
 The accepted service-v1 catalog/facade contains exactly eight operations: five ReadOnly, three Control and zero Destructive. Static proof confirms no direct `RpcAsync`, bootloader/update route, caller protocol flags, dynamic RPC-registry expansion or `PrepublicationAcceptance` Asset policy. All three Asset routes are hard-bound to `PublishedOnly`.
 
-Authoritative Gate-2 evidence is `stm32_os_fdc03_host_validation_dotnet_v2_20261004_184243.evidence.zip`, SHA-256 `32C57FBA8AE04B9FAA9A4456FA846C3BD58ED9BD05D242FD00280B634A737D25`. ZIP CRC is clean and manifest verification is `78/78` exact. It proves Core `66/66` with failed/skipped/errors/not-run all zero, Core Release build PASS, CLI restore/build PASS, Desktop restore/build PASS, exact pre/post two-file candidate state, target I/O NONE and Flash mutation NONE.
+Authoritative Gate-2 evidence is `private run archive`, SHA-256 `32C57FBA8AE04B9FAA9A4456FA846C3BD58ED9BD05D242FD00280B634A737D25`. ZIP CRC is clean and manifest verification is `78/78` exact. It proves Core `66/66` with failed/skipped/errors/not-run all zero, Core Release build PASS, CLI restore/build PASS, Desktop restore/build PASS, exact pre/post two-file candidate state, target I/O NONE and Flash mutation NONE.
 
 The preceding v1 run was a valid failing test run, not accepted evidence: two synthetic test fixtures omitted mandatory baseline system capability bits and failed negotiation before exercising the facade. Only the test fixture was corrected; production `ManagementServiceOperations.cs` remained byte-identical.
 

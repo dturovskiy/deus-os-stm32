@@ -120,3 +120,7 @@ __pycache__/
 # Private coordination and one-off release source locks.
 /Coordination/
 /scripts/*release_source_lock*.json
+
+# Retired fixed-version bench operator adapters.
+/host/src/DeusOs.Control.Cli/BenchFirmware*Command.cs
+/host/src/DeusOs.Control.Cli/BenchEspBridgeAdmissionCommand.cs

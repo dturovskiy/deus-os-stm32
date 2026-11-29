@@ -168,7 +168,7 @@ Accepted implementation properties:
 
 Authoritative Gate-2 evidence:
 
-- file: `stm32_os_fdc02_host_validation_dotnet_v2_20261004_162345.evidence.zip`;
+- file: `private run archive`;
 - SHA-256: `E01040E5D0C896BA966752C38FEC889AFFC44D64B5FD943BC28067D6C21A62DB`;
 - manifest: `72/72` exact;
 - Core tests: `58/58` passed, failed/skipped/errors/not-run all zero;
