@@ -133,15 +133,6 @@ Gate 2 requires:
 
 No physical hardware acceptance is required for this host-only event-delivery slice unless implementation unexpectedly changes a native transport or target contract, which is outside scope and must stop/reopen planning.
 
-## 9. Gates
-
-- **Gate 0** — this contract/source boundary frozen and canonical pointers activated.
-- **Gate 1** — bounded implementation + static ownership/reentrancy review.
-- **Gate 2** — deterministic Core tests + Core/Desktop Release builds + exact pre/post state evidence.
-- **Gate 3** — canonical docs/checklist reconciliation.
-- **Gate 4** — one normal local acceptance commit.
-- **Gate 5** — ordinary non-force publication + fresh-fetch/GitHub verification.
-
 ## 10. Exit criterion
 
 `FDC-02` is CLOSED only when arbitrary `StateChanged` subscriber code can no longer participate inline in the session critical section, notification ordering remains deterministic, callback failure is isolated, reentrant session operations are proven deadlock-free, Desktop compatibility remains intact, and the accepted source is published normally.
@@ -166,29 +157,4 @@ Accepted implementation properties:
 - Dispose remains idempotent and does not wait for arbitrary callback completion;
 - public event signature remains unchanged.
 
-Authoritative Gate-2 evidence:
-
-- file: `private run archive`;
-- SHA-256: `E01040E5D0C896BA966752C38FEC889AFFC44D64B5FD943BC28067D6C21A62DB`;
-- manifest: `72/72` exact;
-- Core tests: `58/58` passed, failed/skipped/errors/not-run all zero;
-- `DeusOs.Control.Core` Release build: PASS;
-- `DeusOs.Control.Desktop` Release build: PASS;
-- exact pre/post changed-path set: two frozen paths, staged `0`, untracked `0`, source hashes unchanged;
-- target I/O: NONE;
-- Flash mutation: NONE.
-
-Gate 3 documentation reconciliation is accepted by the same closure update. Gate 4 local acceptance commit and Gate 5 ordinary non-force publication remain required before `FDC-02` is described as CLOSED/PUBLISHED or before `FDC-03` source mutation is authorized.
-
-
-## 12. Gate-4 / Gate-5 publication closure
-
-FDC-02 is CLOSED / PUBLISHED at commit `42245d9d71504482fb189d8351ecce7049542145`, tree `5b04eabfda05bb63dca347e3b67bd2b431da3880`, direct parent `0f32c7c22a2526e5ce53dd877e5cce25209324e9`.
-
-Publication used an ordinary non-force fast-forward push. Fresh fetch proved:
-
-- `HEAD == origin/main == FETCH_HEAD == 42245d9d71504482fb189d8351ecce7049542145`;
-- clean worktree/index;
-- ahead/behind `0/0`.
-
-GitHub `main` independently resolved to the same commit/tree/parent and reported a valid verified signature. The next independently frozen host closure slice is `FDC-03 / HOST_SERVICE_OPERATION_ALLOWLIST_HARDENING`; this FDC-02 closure does not itself authorize Web/service implementation.
+Historical Core 58/58 and Release Core/Desktop builds passed. No target I/O. The implementation properties above remain the technical contract; current status is in CURRENT_STATE.md.

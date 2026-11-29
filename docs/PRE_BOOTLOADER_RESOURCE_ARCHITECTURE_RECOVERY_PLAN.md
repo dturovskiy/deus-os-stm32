@@ -127,7 +127,7 @@ Gate 1 output must freeze the smallest behavior-preserving source/profile change
 No source implementation is authorized before that attribution is reviewed.
 
 Gate 1 measurement was accepted from
-`private run archive`:
+Historical native measurement:
 
 - baseline reproduced exact accepted BIN SHA-256
   `7EDB650B78D6778C57BA477EC466B31E3AC5CE693ECF933E04B42AC3F0B23F9F`,
@@ -170,7 +170,7 @@ diagnostic-profile split. Gate 3 must prove the actual linked result; these arit
 values are selection evidence, not acceptance of an unbuilt candidate.
 
 Gate 2 accepted the exact six-file implementation from
-`private run archive`
+Historical native measurement
 with evidence SHA-256 `D84AC967C204FC9D09B94EC8AD7B472B173BCDCE4593320F88601B062681E325`
 and normalized accepted source-diff SHA-256
 `D1EC010F55313DA61DC1366E99E68A619CF4E678EDD2EE443E7D53AB08AD6A06`.
@@ -253,7 +253,7 @@ chain. Final accepted runtime margins are task0/task1 `304/432` and MSP `1592`; 
 management IF2 pressure is `128/128`; scheduler/application/IWDG, canonical CLEAN
 persistence, zero USB errors/PMA overruns/drops, physical OLED and physical reconnect
 all pass. The final read-only closure evidence
-`private run archive`
+Historical native measurement
 (SHA-256 `05A8F13552656D3C2AE5B05F8BC0FC927140BF0CBAC964B12721E46BABB2357B`)
 proves post-IWDG `IWDG_RESET=1`, Home/health/ping over management IF2/libusb and exact
 64-KiB Flash SHA-256 `17B48E7743F0AD1811FF431FA8C328E88C7CFBAD6ADA874F03C1392C2E94D726`.

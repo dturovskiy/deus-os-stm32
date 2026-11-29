@@ -18,9 +18,9 @@ Gate 0 has two ordered proof steps:
 1. Gate 0A — contract/source-boundary freeze: collect already-published Flash, runtime, transport, host-ownership and recovery prerequisites into one canonical design, freeze unresolved decisions, and forbid product mutation.
 2. Gate 0B — static linked-size feasibility: build acceptance-only prototypes outside the product source boundary and prove that the selected minimum bootloader responsibility composition fits the frozen 8-KiB bootloader ceiling.
 
-Gate 0A is accepted from `private run archive`, SHA-256 `BB3D9210639564D27E0E9FFF57817A10E619991EC3A1960D4D5D29E82E122002`. It proved the published recovery binding, exact docs-only WIP, current linker/startup/Flash/recovery/host/capability ownership and zero product/target mutation. Its ten-entry open-decision matrix has now been resolved in this contract and `docs/FIRMWARE_UPDATE_BOOTLOADER_PROTOCOL_V1.md`; Gate 0B may not start until the docs/read-only decision-freeze consistency audit accepts those exact bytes.
+The source/ownership audit established the recovery, linker, startup, Flash, Host and capability boundaries; technical decisions are in this document and FIRMWARE_UPDATE_BOOTLOADER_PROTOCOL_V1.md.
 
-Gate 0B is accepted from `private run archive`, SHA-256 `852DF5AB29AB850FDBB250FD582C2C1D59B0052790E1CDAF8759A5E50C05F780`. ARM GNU 15.3.1 linked the complete acceptance-only bootloader at Flash `5756/8192`, conventional SRAM `1684/2048`, max frame `248/256`, longest linked stack path `648/768` with MSP margin `376`; undefined symbols `0`, heap absent. The exact current application also relocates acceptance-only to `0x08002000/52K` at Flash/SRAM `52932/10920`, end `0x0800EEC4`, leaving `316` bytes executable Flash margin and `344` bytes SRAM margin. Gate 0B additionally reconciles the corrected STM32F1 FPEC metadata rule: `0xA55A` is written once from erased `0xFFFF`; no `0xA500` in-place retirement exists. No target, product-source, Git-index, commit or push mutation occurred.
+Historical ARM GNU 15.3.1 feasibility: bootloader Flash 5756/8192 B, conventional SRAM 1684/2048 B, max frame 248/256 B, linked stack path 648/768 B, MSP margin 376 B, no undefined symbols or heap. Relocated application at 0x08002000/52 KiB used Flash/SRAM 52932/10920 B, ending 0x0800EEC4. The FPEC metadata marker 0xA55A is written once from erased 0xFFFF; no 0xA500 in-place retirement.
 
 Gate 0 is therefore complete. Gate 1 is now authorized only for the behavior-preserving Host Core ownership split and exact product source authorization. Firmware linker/startup relocation, bootloader installation and target mutation remain forbidden until their later gates.
 
@@ -493,7 +493,7 @@ Exact Gate-1 Host Core source boundary:
 - new: `host/src/DeusOs.Control.Core/DeusRpcClient.cs`;
 - new: `host/src/DeusOs.Control.Core/AssetTransferClient.cs`.
 
-`DeusDeviceSession.cs`, transports, tests, firmware, linker, startup and build scripts remain source-unchanged. Gate 1 is accepted from `private run archive`, SHA-256 `D0EE276FB34965AB229E21A53F3A6317159F82EF1AD6B6C1F993132692C7C808`: Core build/test-project builds passed with zero warnings/errors, direct MTP Core tests passed `28/28`, Transport tests passed `5/5`, exact 22-path byte lock and poststate passed, and firmware/linker/startup remained unchanged.
+The decomposition preserves DeviceSession, transport, test and target interfaces. Historical deterministic Core 28/28 and Transport 5/5 passed, with warning-clean Host build.
 
 Gate 2 exact product source boundary is:
 
@@ -503,7 +503,7 @@ Gate 2 exact product source boundary is:
 
 No other firmware/include/host source is authorized in Gate 2. The published Asset recovery scripts remain historical Asset-phase tooling and are forbidden for the relocated Bootloader-boundary image; Gate 4 must create the new immutable recovery bundle/tooling.
 
-Gate 2 is accepted from `private run archive`, SHA-256 `CF8492497990C799602E53AAD59490E9EBDA399C40EB81BB13A74422002D0531`. The exact firmware-only candidate tree is `637ea07b10cf84882e19cbb8239f31b7f48856a7`; ARM GNU 15.3.1 produced Flash/SRAM `52932/10920`, BIN end `0x0800EEC4`, vector VMA/LMA and `g_pfnVectors` at `0x08002000`, metadata/persistence symbols at the frozen addresses, undefined symbols `0`, stack-usage files `26/26`, and exact poststate. Accepted artifact hashes: BIN `82567F621ED393395810DEB40382EE8477B2975BA1824A407CA9CDDD7B721324`, ELF `DDE555984DA6926CE24C3EAC329E6AB4DDDA4F980E33A05C87258A181036179A`, MAP `0E075E8DC4B3CD64FF89D0B2119FF228CC4834614B15F5006CF3518508DF15B2`.
+Historical linked application feasibility: ARM GNU 15.3.1 Flash/SRAM 52932/10920 B, BIN end 0x0800EEC4, vectors at 0x08002000, metadata/persistence symbols at the defined addresses and no undefined symbols. These results are not current target measurements.
 
 Gate 3 full non-target implementation acceptance is complete; Gate 4 fresh revalidation + immutable recovery acceptance is complete; Gate 5 hardware acceptance is now current. Gate-2 **relocation owners and invariants** remain frozen inputs to the accepted Gate-3/Gate-4 candidate: `linker/stm32f103c8.ld`, `src/startup.s`, origin `0x08002000`, executable ceiling `52K`, metadata/persistence boundaries and the accepted resource ceilings may not drift. `scripts/build_firmware.ps1` carries only the already-accepted narrow `usb_management.c` size-profile reopen. Gate 4 freshly re-proved the accepted Gate-3 candidate and created the immutable Bootloader-boundary recovery bundle/tooling without changing product semantics. Accepted Gate-4 evidence SHA-256 is `974E482D098973FEE1F56DAA9A767E228A7EA7DBA98D747FCF5E5AD632F905B7`; recovery-tooling tree `77b8824fb3b83f12c7b7fa082907fbad3bdddc34`; immutable sensitive recovery ZIP SHA-256 `00992EC3CF8F31243B322CE2BEF0668CE94889BF47F56DFBEE28EBF14A6AC50E`. Gate 5 must bind and locally validate that exact recovery ZIP before any target mutation.
 

@@ -2,7 +2,7 @@
 
 Status: **PRIVATE DEVELOPMENT/TESTING POLICY — NOT A PRODUCT IDENTITY**
 
-**Current physical/working-tree clarification — 2026-10-30:** A signed Management-only v6 (`1209:000E`, IF0) was installed on the real STM32 on 2026-10-29 and passed the scoped USB software smoke test (see `CURRENT_STATE.md`). The original Gate-0 material below is a dated pre-install design record, not the current device state. The CDC-free source and Windows Host synchronization are now present as **reviewed BENCH source changes, subsequently committed locally (`27fda91`)** in public `main`; native Windows Host/Transport 40/40 and ARM build/Flash/SRAM observations for those source bytes are now verified from the original 2026-10-30 V2 Evidence (Flash=48992, SRAM=7516). Historical V2 operator FAIL was caused by its CRLF sanitizer/metric regex defect; its original Evidence remains immutable. The corrected **V3** offline operator subsequently returned genuine **Windows-native PASS** at 2026-10-30 22:27, independently verified from original sealed Evidence (53/53 checks, 40/40 Transport tests, Flash=48992, SRAM=7516; exact Evidence SHA256 `ABD98A917F1B2FC9678750A86C2CD130A75B0A5EBDDD12121EC7E133C7CFEEAF`). See `CURRENT_STATE.md` and off-Git `private project record`. This confirms only the offline source-sync bench, **not** a new physical firmware installation or signed release. The USB Test PID restriction remains unchanged.
+The Management-only 1209:000E/IF0 runtime is the last verified bench profile; see [CURRENT_STATE.md](CURRENT_STATE.md). Earlier composite and core profiles remain historical. The Test PID restriction is unchanged.
 
 ## Development profiles
 
@@ -58,11 +58,11 @@ The stable management device-interface GUID is not the USB product identity. It 
 
 `{C8B05EDE-1683-5002-81F0-95636B89CEC6}`
 
-## Accepted Gate-0 Management-only Test PID design — **published, NOT installed**
+## Management-only Test PID profile
 
-The **owner-approved and Gate-0-published** `MANAGEMENT_ONLY_RUNTIME_MIGRATION` scoped design selects **VID:PID `1209:000E`** for a **private test-only** runtime with a single vendor-specific Management **IF0 `FF/00/00`**, EP `0x04` bulk OUT / `0x84` bulk IN (64 B), and **no CDC ACM interfaces/IAD**. The existing physical runtime remains published composite `1209:000C` Management IF2 + CDC IF0/IF1; the independent published bootloader remains `1209:000D`. The new candidate preserves the established runtime Management discovery GUID `{C8B05EDE-1683-5002-81F0-95636B89CEC6}`, while matching Microsoft OS 2.0 WINUSB function-subset numbering to IF0. The new PID prevents accidental OS driver/cache reuse of the different composite topology; the host must reject mismatched VID/PID/interface/endpoint identities and must not confuse bootloader IF0 with runtime IF0.
+VID:PID 1209:000E, vendor Management IF0 FF/00/00, bulk OUT 0x04 / IN 0x84, 64-byte packets, no CDC ACM interfaces or IAD. It preserves the Management GUID {C8B05EDE-1683-5002-81F0-95636B89CEC6} and uses MS OS 2.0 WINUSB function subset IF0. Host discovery distinguishes historical 000C/IF2, current 000E/IF0 and separate bootloader 000D/IF0 by topology, identity and endpoints.
 
-**Identity provenance:** pid.codes expressly lists [1209/000E as a Test PID](https://pid.codes/1209/000E/) reserved for in-house/private experiments. The published [Test PID usage restriction](https://pid.codes/pids/) excludes manufactured, redistributed and sold devices; it is not an assigned project/product identity. **This section records an owner-approved Gate-0 design published in `7f73ebd89eabfcc515331c6985cf1e9a32ed9d09` with [exact-SHA CI 39452032151](https://github.com/dturovskiy/deus-os-stm32/actions/runs/39452032151) SUCCESS**, not installed runtime behavior, Windows driver installation, Gate-4 approval or distribution authorization. The private-test identity is frozen **for isolated offline candidate qualification only**; any physical firmware write requires a separate authorized Gate 4. Existing `000C` and `000D` allocations and historical acceptance remain unchanged.
+[1209/000E](https://pid.codes/1209/000E/) is a Test PID reserved for private in-house experiments, not an assigned release identity. The [Test PID usage restriction](https://pid.codes/pids/) excludes manufactured, redistributed and sold devices. See [Management-only USB contract](MANAGEMENT_ONLY_RUNTIME_MIGRATION_PLAN.md).
 
 ## Bootloader development profile
 
@@ -101,6 +101,6 @@ Product strings are development identifiers, not stable public product identitie
 
 A boundary that changes USB class topology in a way that changes host binding should use an explicitly documented development profile rather than silently reusing a previous profile.
 
-## Gate effect
+## Scope
 
-This document permits **private testing for accepted/published development profiles only**; it does not independently authorize proposed Gate-0 or Gate-4 changes. The historical CDC profile remains `VID=0x1209`, `PID=0x000B`, product `Deus OS CDC Console`. The accepted/published `USB_MANAGEMENT_DEVICE_FOUNDATION` uses `VID=0x1209`, `PID=0x000C`, product `Deus OS Device`. The published `FIRMWARE_UPDATE_BOOTLOADER_FOUNDATION` uses `VID=0x1209`, `PID=0x000D`, product `Deus OS Bootloader`. Gate-0-published test design `1209:000E` remains **NOT FLASHED / NOT PHYSICALLY ACCEPTED / GATE4 NOT AUTHORIZED**. No Test PID authorizes production/distribution use.
+These experimental identities are not authorization to install firmware or distribute a device. Current observed status is maintained in CURRENT_STATE.md. A production identity requires separate authorization.

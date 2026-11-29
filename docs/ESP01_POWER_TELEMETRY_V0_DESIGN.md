@@ -1,5 +1,5 @@
 # Deus OS — ESP-01 GPIO ownership and measured power telemetry V0
-Status: **DEFERRED BY OWNER (2026-11-08) — source-only previous design and mocks retained, NOT ON WIFI-FIRST CRITICAL PATH; NO HARDWARE AUTHORIZATION**
+Status: Deferred power-sensor design; source-level prototype and mock tests only. Current GPIO and network ownership are described in the wiring contract and CURRENT_STATE.
 Date: 2026-11-08
 Canonical global state: `docs/CURRENT_STATE.md`; physical-owner reference: `docs/ESP01_STM32_FULL_OWNERSHIP_WIRING_V1.md`.
 
@@ -41,12 +41,12 @@ New actual source-only:
 
 An inert callback-driven state machine with **DISABLED** as reset state, explicit local board provisioning, **NORMAL_LINK_VERIFIED**, **ROM_EN_LOW**, **ROM_SETTLING**, **ROM_AWAIT_SYNC**, **APP_EN_LOW**, **APP_SETTLING**, **APP_AWAIT_HELLO**, and sticky **FAULT**. Uses time-based EN low guard20ms and settle100ms, progress timeout1,000ms, open-drain low/release-high semantics, rail/Node idle checks, real fresh HELLO before reporting normal ready, and best-effort EN low on error. A timeout does **not** claim ROM handshake. Callback outputs are memory mocked; source does not write GPIO registers. These intervals are initial design choices, **not empirically proven ESP boot timings**. The live production bridge `usb_bridge_can_enter()` still RETURNS 0 and this module is **not** called by it.
 
-Real firmware integration must ensure no concurrent Node Link pending traffic, fail-closed on USB reset/partial TX, and a separate owner-approved boot-strap/EN physical configuration. A newly signed normal-v9+ update may eventually be required because installed v8 does not contain these features and the bootloader version floor must be respected. The existing native ARM source-only bridge v0 measured **Flash 52,372/53,248B (876B margin)** and static SRAM8,480/11,264; neither new module has been sized for ARM yet, so one cannot assume they fit or recommend installation.
+Integration requires exclusive NodeLink ownership, fail-closed USB reset/partial TX handling, qualified electrical boot straps and resource fit. The historical source-only ARM bridge measured Flash 52,372/53,248 B and SRAM 8,480/11,264 B; this does not establish fit of the new sensor modules.
 
 ## 5. Original software-only proof
 
-`nodes/esp8266/bridge/run_esp_boot_and_power_v0_offline.py`, with current source test `test_esp_boot_and_power_v0.c`, was executed via private execution tooling task `private record` exit0; GCC `-O0/-Os/UBSan` **3/3 PASS**. Covers ROM/normal state paths, 20ms/100ms transitions, power loss, callback failure, sticky fault, unprovisioned refusal, unknown/stale/bus-NACK/error sensor, calibrated 50mΩ vs 100mΩ raw current, 3300mV /500mA/1650mW example and 32-bit timestamp wrap. **No USB, GPIO, I2C, ESP, physical boot, Flash or board work occurred**.
+The product test source test_esp_boot_and_power_v0.c passed three native configurations (-O0/-Os/UBSan), covering ROM/application state, guard intervals, power loss, callback failure, sticky faults, unprovisioned refusal, absent/stale/error sensor, calibrated raw current, voltage/power and timestamp wrap. These are mocked tests, not physical power measurements.
 
-Future order: (1) I2C register-read + bus arbitration host mocks, (2) source-only GPIO driver adapter and signed boot-mode configuration, (3) SAFE read-only CLI `powerstat` with correct NO_SENSOR handling, (4) one native ARM fit proof only after integrated source changes, (5) owner-approved hardware migration and instrumented power/USB load test, (6) read-only ROM SYNC/CHIP ID and recovery to normal fresh HELLO, (7) separately authorized ESP Flash only if requested.
+Future integration requires a bounded I2C register-read path and bus arbitration, typed read-only power telemetry, target resource qualification and real calibrated sensor measurements. No hardware change is implied.
 
 Primary technical references: TI `https://www.ti.com/product/INA226`; Espressif ESP8266 startup `https://docs.espressif.com/projects/esp-techpedia/en/latest/esp-friends/get-started/try-firmware/try-firmware-hardware/esp8266.html`; Espressif ROM strap `https://docs.espressif.com/projects/esptool/en/latest/esp8266/advanced-topics/boot-mode-selection.html`; STM32 USB hardware application note `https://www.st.com/content/st_com/en/technical-documents/an4879-introduction-to-usb-hardware-and-pcb-guidelines-using-stm32-mcus-stmicroelectronics.html`.
