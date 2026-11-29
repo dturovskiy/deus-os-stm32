@@ -1,7 +1,7 @@
 # Deus OS — ESP-01 GPIO ownership and measured power telemetry V0
 Status: **DEFERRED BY OWNER (2026-11-08) — source-only previous design and mocks retained, NOT ON WIFI-FIRST CRITICAL PATH; NO HARDWARE AUTHORIZATION**
 Date: 2026-11-08
-Canonical global state: `docs/CURRENT_STATE.md`; physical-owner reference: `docs/DEVELOPMENT_ENVIRONMENT_TOPOLOGY.md`.
+Canonical global state: `docs/CURRENT_STATE.md`; physical-owner reference: `docs/ESP01_STM32_FULL_OWNERSHIP_WIRING_V1.md`.
 
 ## 1. Question: why can't the existing USB port simply measure amperes?
 

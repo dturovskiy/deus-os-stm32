@@ -17,11 +17,11 @@ This document defines the architecture and source boundary for the next schedule
 
 It must be read together with:
 
-- `docs/MASTER_EXECUTION_CHECKLIST.md`
-- `docs/IMPLEMENTATION_PLAN.md`
-- `docs/PROJECT_HANDOFF.md`
+- historical internal qualification record
+- historical internal qualification record
+- historical internal qualification record
 - `docs/ARCHITECTURE.md`
-- `docs/NORMAL_BOOT_PRODUCTION_TASK_OWNERSHIP_ACCEPTANCE_PLAN.md`
+- historical internal qualification record
 
 ## 1. Compatibility verdict
 

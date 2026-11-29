@@ -20,7 +20,7 @@ Published parent:
 
 Canonical acceptance:
 
-`docs/PRE_BOOTLOADER_RESOURCE_ARCHITECTURE_RECOVERY_ACCEPTANCE_PLAN.md`
+historical internal qualification record
 
 ## 1. Purpose
 

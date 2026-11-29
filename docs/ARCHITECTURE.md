@@ -72,13 +72,13 @@ Gate 2 is accepted (evidence SHA-256 `CF8492497990C799602E53AAD59490E9EBDA399C40
 
 Canonical design/acceptance/protocol:
 `docs/FIRMWARE_UPDATE_BOOTLOADER_FOUNDATION_PLAN.md`
-`docs/FIRMWARE_UPDATE_BOOTLOADER_FOUNDATION_ACCEPTANCE_PLAN.md`
+historical internal qualification record
 `docs/FIRMWARE_UPDATE_BOOTLOADER_PROTOCOL_V1.md`
 
 ## Published boundary — Boot / desktop UI foundation
 
 Canonical design: `docs/BOOT_DESKTOP_UI_PLAN.md`.
-Canonical acceptance: `docs/BOOT_DESKTOP_UI_ACCEPTANCE_PLAN.md`.
+Canonical acceptance: historical internal qualification record.
 
 The first UI implementation remains deliberately below the application runtime. It adds only `BOOT_SPLASH -> DESKTOP_HOME`, preserving the two-task topology. Bootstrap may perform the one initial splash render before scheduler start; after that, task0 / Thread-PSP is the single normal OLED writer. Task0 uses the accepted timed wait with a 250 ms timeout to service UI state while retaining immediate UART/CDC event wakes. The minimum splash dwell is 1000 ms but never delays scheduler/IWDG startup.
 
@@ -89,7 +89,7 @@ The boot/desktop boundary is published at commit `d1d2230ef70c3e7ffc6e8e01eec82e
 ## Published boundary — OLED dirty-region optimization
 
 Canonical design: `docs/OLED_DIRTY_REGION_OPTIMIZATION_PLAN.md`.
-Canonical acceptance: `docs/OLED_DIRTY_REGION_OPTIMIZATION_ACCEPTANCE_PLAN.md`.
+Canonical acceptance: historical internal qualification record.
 Canonical deferred engineering policy: `docs/DEFERRED_OPTIMIZATION_ROBUSTNESS_BACKLOG.md`.
 
 `OLED_DIRTY_REGION_OPTIMIZATION` is accepted through Gate 7 and published at commit `39690c9ef103cbcf93272df8bad0359a934b7dc1`, tree `f195fac5ce733c36a1d955e0fbe687ee6c83b605`. It retains one 512-byte framebuffer and adds bounded 16-bit horizontal dirty spans for the existing eight-page maximum. No-op writes remain clean; the aligned renderer uses the same change-aware byte path; `ssd1306_present()` programs exact page+column windows and transfers only the dirty span. The production `mono_fb_t` growth is 32 bytes; total named persistent optimization metadata is 55 bytes and accepted static SRAM is `9848 / 20480`, below the frozen `9856` ceiling. Normal minute/SYSTEM/USB updates are component-local and do not clear/recompose the whole framebuffer or rerasterize console content; initial render, splash->home, explicit restore and recovery may still perform full composition. A second framebuffer remains forbidden.
@@ -103,7 +103,7 @@ Gate 6/7 publication is complete by ordinary non-force push; final repository st
 ## Published boundary — Application runtime foundation
 
 Canonical design: `docs/APPLICATION_RUNTIME_FOUNDATION_PLAN.md`.
-Canonical acceptance: `docs/APPLICATION_RUNTIME_FOUNDATION_ACCEPTANCE_PLAN.md`.
+Canonical acceptance: historical internal qualification record.
 
 `APPLICATION_RUNTIME_FOUNDATION` implements the static firmware-linked application model frozen by the published architecture foundation. Gate 0 fixes two initial system applications (`system.home=0x0001`, `device.info=0x0002`), one foreground app, explicit lifecycle state, task0-only serialized callbacks, a pointer-free fixed semantic event object, a bounded system-state service snapshot and a three-row application view model. Applications own content rows only; the status bar, drivers, scheduler, IWDG and IRQ policy remain system-owned.
 
@@ -113,7 +113,7 @@ Initial Gate 1 source boundary is limited to new `include/kernel/application_run
 
 ## Published boundary — Kernel composition-root decomposition
 
-`KERNEL_COMPOSITION_ROOT_DECOMPOSITION` is accepted and published as `fa75307fb392718a1d10d52770a6a111c97208e7`. The published implementation boundary is `USB_MANAGEMENT_DEVICE_FOUNDATION`; Gates 0–7 are accepted on repaired descriptor candidate tree `46841b52d351277deb134a6f4709619087b477af`, BIN `50172` / SHA-256 `FD0A8049193772892C2A3DC1CF2B24FA17BCC83FC4B0F55A22AA6A4962C864FB`, at Flash/SRAM `50172/11728` within frozen ceilings `54780/11824`. Gate 3 composite hardware acceptance (`v11+v14`) proves `REV_0102`, automatic inbox `winusb.inf` binding on interface 2, exact HELLO/RPC/application lifecycle and malformed-frame recovery, physical USB reconnect, authorized IWDG recovery, 128/128 unique WinUSB pings with management RX/TX drops `0/0`, CDC isolation/binary continuity, UART `32/32`, task0/task1 margins `448/424`, zero scheduler faults/canary failures, and final Flash equal to the accepted BIN. Gate 3 evidence SHA-256 is `1EF8595E85F088F0D3870CA5D880631342AD795FDB94C05EAB9BBC3566A3DCC6`; log SHA-256 is `083C9B66B7225D3FF37845996B62991C7DE8E84332BD3C8B059F1B8A6569797B`. OLED/UI/application rendering remained unchanged, so Gate 4 is `PHYSICAL_OLED=N/A_UNCHANGED_UI_AUTOMATED_REGRESSION_PASS`. Gate 5 documentation finalization, Gate 6 local acceptance commit and Gate 7 ordinary non-force publication are complete. Published USB-management commit/tree are `1f88083843c6aae9fd228ad2d677f9252b889a11` / `931f1cbce8bc7c043bf27626c6127ac7cab9acb9`; post-push verification proved `HEAD == origin/main == FETCH_HEAD` and a clean repository. `HOST_CONTROL_APPLICATION_FOUNDATION` was subsequently accepted through Gate 7 and published at `e0f49f168542fa1cf49bca451e01b0c077aa8d18`, tree `42c77f2cf3d7e9f7f5c1ff24d9d437f61a397be6`. The accepted host foundation is C#/.NET 10 with transport-neutral Core, direct Windows WinUSB discovery, Linux libusb management-interface access, CLI/Avalonia presentation, one in-flight RPC per device, reconnect as fresh HELLO + identity negotiation, and no stable physical unit identity in v1. Firmware `sysinfo=0x0024` advances command-service v2 -> v3 / registry 35 -> 36 while binary protocol v1 and USB/task/local-UI topology remain unchanged. Canonical design/acceptance: `docs/HOST_CONTROL_APPLICATION_FOUNDATION_PLAN.md` and `docs/HOST_CONTROL_APPLICATION_FOUNDATION_ACCEPTANCE_PLAN.md`. Active project state and the next boundary are owned by `docs/CURRENT_STATE.md`.
+`KERNEL_COMPOSITION_ROOT_DECOMPOSITION` is accepted and published as `fa75307fb392718a1d10d52770a6a111c97208e7`. The published implementation boundary is `USB_MANAGEMENT_DEVICE_FOUNDATION`; Gates 0–7 are accepted on repaired descriptor candidate tree `46841b52d351277deb134a6f4709619087b477af`, BIN `50172` / SHA-256 `FD0A8049193772892C2A3DC1CF2B24FA17BCC83FC4B0F55A22AA6A4962C864FB`, at Flash/SRAM `50172/11728` within frozen ceilings `54780/11824`. Gate 3 composite hardware acceptance (`v11+v14`) proves `REV_0102`, automatic inbox `winusb.inf` binding on interface 2, exact HELLO/RPC/application lifecycle and malformed-frame recovery, physical USB reconnect, authorized IWDG recovery, 128/128 unique WinUSB pings with management RX/TX drops `0/0`, CDC isolation/binary continuity, UART `32/32`, task0/task1 margins `448/424`, zero scheduler faults/canary failures, and final Flash equal to the accepted BIN. Gate 3 evidence SHA-256 is `1EF8595E85F088F0D3870CA5D880631342AD795FDB94C05EAB9BBC3566A3DCC6`; log SHA-256 is `083C9B66B7225D3FF37845996B62991C7DE8E84332BD3C8B059F1B8A6569797B`. OLED/UI/application rendering remained unchanged, so Gate 4 is `PHYSICAL_OLED=N/A_UNCHANGED_UI_AUTOMATED_REGRESSION_PASS`. Gate 5 documentation finalization, Gate 6 local acceptance commit and Gate 7 ordinary non-force publication are complete. Published USB-management commit/tree are `1f88083843c6aae9fd228ad2d677f9252b889a11` / `931f1cbce8bc7c043bf27626c6127ac7cab9acb9`; post-push verification proved `HEAD == origin/main == FETCH_HEAD` and a clean repository. `HOST_CONTROL_APPLICATION_FOUNDATION` was subsequently accepted through Gate 7 and published at `e0f49f168542fa1cf49bca451e01b0c077aa8d18`, tree `42c77f2cf3d7e9f7f5c1ff24d9d437f61a397be6`. The accepted host foundation is C#/.NET 10 with transport-neutral Core, direct Windows WinUSB discovery, Linux libusb management-interface access, CLI/Avalonia presentation, one in-flight RPC per device, reconnect as fresh HELLO + identity negotiation, and no stable physical unit identity in v1. Firmware `sysinfo=0x0024` advances command-service v2 -> v3 / registry 35 -> 36 while binary protocol v1 and USB/task/local-UI topology remain unchanged. Canonical design/acceptance: `docs/HOST_CONTROL_APPLICATION_FOUNDATION_PLAN.md` and historical internal qualification record. Active project state and the next boundary are owned by `docs/CURRENT_STATE.md`.
 
 The accepted decomposition reduces `src/kernel.c` from `5100` to `3405` lines (-33.235%). `application_runtime_bridge` owns mutable application-runtime integration state, semantic-event snapshotting and application-view adaptation; `application_commands` owns `rpcinfo/applist/appstart/appstop`; `scheduler_diagnostics` owns diagnostic orchestration. The composition root retains top-level initialization/wiring, production task binding/start, top-level IRQ/exception glue and production scheduler observability that depends on root-private production state. No universal `kernel_context_t`, service locator, hidden extracted-module extern state, heap, new task/SVC/queue/mutex/generic timer/DMA/persistence machinery or dependency cycle was introduced.
 
@@ -274,7 +274,7 @@ Production ownership remains two cooperative PSP tasks. Task0 owns both the USB 
 Parser state is per transport so UART and CDC streams may interleave without corrupting a shared partial command. Command semantics remain shared and a response is routed only to its originating transport.
 
 Canonical design: `docs/USB_CDC_ACM_CONSOLE_PLAN.md`.
-Canonical acceptance: `docs/USB_CDC_ACM_CONSOLE_ACCEPTANCE_PLAN.md`.
+Canonical acceptance: historical internal qualification record.
 
 ## Accepted architecture — transport-neutral shell/RPC foundation — PUBLISHED `0c33304d2db86e54d715905393f49147bb6dd2ea`
 
@@ -312,7 +312,7 @@ Implemented service invariants:
 - binary wire framing and public numeric RPC method IDs remain the next independent transport boundary.
 
 Canonical design: `docs/SHELL_RPC_FOUNDATION_PLAN.md`.
-Canonical acceptance: `docs/SHELL_RPC_FOUNDATION_ACCEPTANCE_PLAN.md`.
+Canonical acceptance: historical internal qualification record.
 
 ## Accepted architecture — binary framed transport foundation — PUBLISHED `2fde9025a51021511e73a76b561f7983ca655e2f`
 
@@ -356,7 +356,7 @@ Protocol v1 architecture:
 
 Canonical wire contract: `docs/BINARY_FRAMED_TRANSPORT_PROTOCOL.md`.
 Canonical design: `docs/BINARY_FRAMED_TRANSPORT_PLAN.md`.
-Canonical acceptance: `docs/BINARY_FRAMED_TRANSPORT_ACCEPTANCE_PLAN.md`.
+Canonical acceptance: historical internal qualification record.
 
 Accepted binary transport proof — 2026-09-16:
 
@@ -383,7 +383,7 @@ The local UI lifecycle is explicitly separated into bootstrap splash, desktop/ho
 Firmware owns hardware, safety, application lifecycle and the local UI. The future Deus OS Control Panel owns discovery, protocol negotiation, human-facing management UI, diagnostics presentation, host plugins and later transfer/update orchestration.
 
 Canonical plan: `docs/OS_APPLICATION_AND_UI_MODEL_PLAN.md`.
-Canonical acceptance: `docs/OS_APPLICATION_AND_UI_MODEL_ACCEPTANCE_PLAN.md`.
+Canonical acceptance: historical internal qualification record.
 
 Exact implementation order after this docs-only boundary:
 
@@ -422,7 +422,7 @@ The hardware functional matrix is complete. Gate 6 locally accepted publication 
 
 Canonical design: `docs/FIRMWARE_UPDATE_BOOTLOADER_FOUNDATION_PLAN.md`.
 Canonical protocol: `docs/FIRMWARE_UPDATE_BOOTLOADER_PROTOCOL_V1.md`.
-Canonical acceptance: `docs/FIRMWARE_UPDATE_BOOTLOADER_FOUNDATION_ACCEPTANCE_PLAN.md`.
+Canonical acceptance: historical internal qualification record.
 
 ## 1. Boot flow
 

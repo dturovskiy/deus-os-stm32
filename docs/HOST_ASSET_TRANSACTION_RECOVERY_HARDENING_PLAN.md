@@ -45,10 +45,10 @@ Authorized deterministic tests:
 Authorized documentation:
 
 - this plan;
-- `docs/HOST_ASSET_TRANSACTION_RECOVERY_HARDENING_ACCEPTANCE_PLAN.md`;
+- historical internal qualification record;
 - `docs/CURRENT_STATE.md`;
-- `docs/RESIDUAL_DEBT_CLOSURE_PROGRAM_PLAN.md`;
-- `docs/RESIDUAL_DEBT_CLOSURE_PROGRAM_ACCEPTANCE_PLAN.md`;
+- historical internal qualification record;
+- historical internal qualification record;
 - closure-only changelog/roadmap/checklist reconciliation after acceptance.
 
 No target firmware, protocol, transport, script, linker, Flash or hardware source is authorized.

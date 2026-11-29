@@ -29,4 +29,4 @@ The Dashboard is GET-only, requires a completed TLS1.2 session and independent a
 
 Integrate the authenticated per-boot identity and credential path with the single ESP network owner, implement bounded STM32 telemetry, then qualify complete target images, stack/heap/watchdog behavior, update/recovery and the physical LAN Dashboard. Preserve the existing connected baseline until a separately authorized update. No unauthenticated or arbitrary remote command execution.
 
-Original run evidence, protected packages, private workstation configuration and operator-specific chronology are not part of the public product source. See [ARTIFACT_CUSTODY_AND_RECOVERY.md](ARTIFACT_CUSTODY_AND_RECOVERY.md) for the boundary.
+Original run evidence, protected packages, private workstation configuration and operator-specific chronology are not part of the public product source. See [development and validation guidance](DEVELOPMENT.md) for the boundary.

@@ -221,7 +221,7 @@ A future boundary may refine this model, but it must explicitly document any dep
 - Stable system architecture: `docs/ARCHITECTURE.md`
 - Future sequencing: `docs/ROADMAP.md`
 - Accepted host foundation: `docs/HOST_CONTROL_APPLICATION_FOUNDATION_PLAN.md`
-- Accepted host proof: `docs/HOST_CONTROL_APPLICATION_FOUNDATION_ACCEPTANCE_PLAN.md`
+- Accepted host proof: historical internal qualification record
 - Documentation governance: `docs/DOCUMENTATION_MODEL.md`
 
 The accepted Host Control plan remains historical/immutable. This document only defines the forward presentation model built on top of that accepted foundation.

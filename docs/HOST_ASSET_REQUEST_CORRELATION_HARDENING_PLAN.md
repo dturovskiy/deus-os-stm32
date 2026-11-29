@@ -41,7 +41,7 @@ Authorized deterministic tests:
 Authorized documentation:
 
 - this plan;
-- `docs/HOST_ASSET_REQUEST_CORRELATION_HARDENING_ACCEPTANCE_PLAN.md`;
+- historical internal qualification record;
 - `docs/CURRENT_STATE.md`;
 - closure-only documentation required after accepted validation.
 

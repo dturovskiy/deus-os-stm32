@@ -113,7 +113,7 @@ Published runtime management remains WinUSB on Windows and libusb on Linux throu
 
 ### 7.1 Current bench wiring / pin map
 
-Execution-host and cable ownership is canonical in `docs/DEVELOPMENT_ENVIRONMENT_TOPOLOGY.md`.
+Execution-host and cable ownership is canonical in `docs/ESP01_STM32_FULL_OWNERSHIP_WIRING_V1.md`.
 This boundary additionally freezes the target-side wiring assumptions that Gate 5 must
 preserve and re-prove before destructive hardware acceptance:
 
