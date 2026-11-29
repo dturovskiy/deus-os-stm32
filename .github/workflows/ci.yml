@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -60,18 +61,32 @@ jobs:
       - name: Non-vacuous patch and tracked-file hygiene
         env:
           PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_FORCED: ${{ github.event.forced }}
         run: |
           set -euo pipefail
           if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
             base="$(git rev-parse HEAD^1)"
           elif [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
             base="$PUSH_BEFORE"
+            if [[ "$PUSH_FORCED" == "true" ]]; then
+              echo "History replacement requires independent history verification and a main-branch manual CI run; no patch range is certified." >&2
+              exit 1
+            fi
+          elif [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && "$GITHUB_REF" == "refs/heads/main" ]]; then
+            # Explicit requalification of the current source after a history replacement.
+            # Check the whole current snapshot as well as the real tip patch.
+            # This does not certify the discarded history or restore its objects.
+            base="$(git rev-parse HEAD^1)"
+            empty_tree="$(git hash-object -t tree /dev/null)"
+            git diff --check "$empty_tree" HEAD
+            echo "MANUAL_MAIN_REQUALIFICATION=TIP_PATCH_AND_FULL_TRACKED_TREE"
           else
             echo 'UNAUTHORIZED_CI_EVENT' >&2
             exit 1
           fi
           [[ "$base" =~ ^[0-9a-f]{40}$ && "$base" != "0000000000000000000000000000000000000000" ]] || { echo 'INVALID_PATCH_BASE' >&2; exit 1; }
           git cat-file -e "${base}^{commit}"
+          git merge-base --is-ancestor "$base" HEAD || { echo "PATCH_BASE_NOT_ANCESTOR" >&2; exit 1; }
           changed="$(git diff --name-only "$base" HEAD)"
           [[ -n "$changed" ]] || { echo 'EMPTY_PATCH_RANGE' >&2; exit 1; }
           git diff --check "$base" HEAD
