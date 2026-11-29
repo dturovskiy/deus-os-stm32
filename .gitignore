@@ -124,6 +124,8 @@ __pycache__/
 # Retired fixed-version bench operator adapters.
 /host/src/DeusOs.Control.Cli/BenchFirmware*Command.cs
 /host/src/DeusOs.Control.Cli/BenchEspBridgeAdmissionCommand.cs
+/host/src/DeusOs.Control.Cli/BenchEspRawUartCommand.cs
+/host/src/DeusOs.Control.Cli/BenchEspRomBridgeCommand.cs
 
 # Private planning and operational acceptance records.
 /docs/*_ACCEPTANCE_PLAN.md

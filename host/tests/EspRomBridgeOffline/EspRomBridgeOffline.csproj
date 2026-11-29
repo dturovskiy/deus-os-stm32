@@ -8,6 +8,5 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/DeusOs.Control.Core/DeusOs.Control.Core.csproj"/>
-    <Compile Include="../../src/DeusOs.Control.Cli/LinuxPortLocator.cs" Link="LinuxPortLocator.cs" />
   </ItemGroup>
 </Project>

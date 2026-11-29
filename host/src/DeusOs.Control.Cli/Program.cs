@@ -10,11 +10,6 @@ internal static class Program
     {
         try
         {
-            // Direct, minimal adapter to the existing firmware-update client.
-            // Normal CLI commands and formal Gate acceptance stay unchanged.
-            if (args.Length > 0 && args[0] == "bench-esp-rom")
-                return await BenchEspRomBridgeCommand.RunAsync(args[1..]);
-
             var parsed = CliArguments.Parse(args);
 
             var discovery = CreateDiscovery();
