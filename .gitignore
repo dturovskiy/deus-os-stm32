@@ -116,3 +116,7 @@ __pycache__/
 /scripts/build_wifi_arm_offline_candidate.ps1
 /scripts/prepare_wifi_arm_windows_inputs.ps1
 /scripts/wifi_arm_candidate_build_inputs_20261110.sha256
+
+# Private coordination and one-off release source locks.
+/Coordination/
+/scripts/*release_source_lock*.json

@@ -78,7 +78,7 @@ jobs:
           # Self-contained product checkout, without private operator tooling.
           forbidden_re='(^|/)(build|bin|obj|TestResults|artifacts|coverage)/|\.(bin|elf|map|log|zip|7z|pfx|p12|pem|key|dpapi|pkg|nupkg|snupkg)$'
           shopt -s nocasematch
-          for fixture in scratch/device.dpapi scratch/update.pkg build/example.elf host/example/bin/test.dll; do
+          for fixture in scratch/device.dpapi scratch/update.pkg build/example.elf host/example/bin/test.dll scratch/secret.pem scratch/secret.key; do
             [[ "$fixture" =~ $forbidden_re ]] || { echo "FORBIDDEN_OUTPUT_NEGATIVE_TEST_FAILED=$fixture" >&2; exit 1; }
           done
           for fixture in .github/workflows/ci.yml docs/FIRMWARE_UPDATE_BOOTLOADER_PROTOCOL_V1.md scripts/create_firmware_update_package.ps1; do
@@ -101,7 +101,7 @@ jobs:
               exit 1
             fi
             case "$item" in
-              *.py|scripts/bench/*|host/bench/*|*operator_failpath*.sh|scripts/normal10_swd_readonly_backup.ps1|scripts/build_wifi_arm_offline_candidate.ps1|scripts/prepare_wifi_arm_windows_inputs.ps1|scripts/wifi_arm_candidate_build_inputs_20261110.sha256|scripts/gate3_operator/*|scripts/gate4_entry/*|scripts/operator_bundle_guard/*)
+              *.py|scripts/bench/*|host/bench/*|scripts/*release_source_lock*.json|Bundle/*|Evidence/*|ProtectedRecovery/*|Reports/*|Tools/*|Logs/*|Coordination/*|Archive/*|HostDependencies/*|Wheelhouse/*|private_docs_archive/*|*operator_failpath*.sh|scripts/normal10_swd_readonly_backup.ps1|scripts/build_wifi_arm_offline_candidate.ps1|scripts/prepare_wifi_arm_windows_inputs.ps1|scripts/wifi_arm_candidate_build_inputs_20261110.sha256|scripts/gate3_operator/*|scripts/gate4_entry/*|scripts/operator_bundle_guard/*)
                 echo "INTERNAL_OPERATOR_TOOLING_TRACKED=$item" >&2
                 exit 1
                 ;;
