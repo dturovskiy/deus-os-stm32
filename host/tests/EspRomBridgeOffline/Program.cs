@@ -13,6 +13,15 @@ static void Reject<T>(Action body, string label) where T:Exception
     throw new Exception("BRIDGE_OFFLINE_WRONGLY_ACCEPTED_"+label);
 }
 
+foreach (var locator in new[] { "usb:001:1", "usb:255:255", "usb:001:1.2.3.4.5.6.7.8" })
+    Check(DeusOs.Control.Cli.LinuxPortLocator.IsExactLinuxPortLocator(locator),
+        "USB_PORT_VALID_" + locator);
+foreach (var locator in new string?[] { null, "", "usb:000:1", "usb:01:1", "usb:256:1",
+    "usb:001:root", "usb:001:0", "usb:001:01", "usb:001:256", "usb:001:1.",
+    "usb:001:1.2.3.4.5.6.7.8.9", "usb:001:1:2", "USB:001:1", "usb:001: 1" })
+    Check(!DeusOs.Control.Cli.LinuxPortLocator.IsExactLinuxPortLocator(locator),
+        "USB_PORT_INVALID_" + locator);
+
 Check((byte)FrameType.EspBridgeRequest==0x05 &&
       (byte)FrameType.EspBridgeResponse==0x87,"USB_FRAME_TYPES_05_87");
 var sid=0x2143A1C5u;
