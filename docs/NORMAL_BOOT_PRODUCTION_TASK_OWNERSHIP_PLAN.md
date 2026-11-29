@@ -17,11 +17,7 @@ This document defines the architecture and source boundary for the next schedule
 
 It must be read together with:
 
-- historical internal qualification record
-- historical internal qualification record
-- historical internal qualification record
 - `docs/ARCHITECTURE.md`
-- historical internal qualification record
 
 ## 1. Compatibility verdict
 
@@ -348,31 +344,6 @@ The final required fix is therefore an IRQ-atomic terminal classification:
 
 This remains a minimal `src/kernel/scheduler.c` correction and does not expand the scheduler API.
 
-## 12.1 Hardware-v1 reclassification evidence
-
-Candidate:
-
-- `21804 bytes`
-- SHA-256 `609BFB2216B178C59E6BC7D0F04F4986571465A24C820E3A34E575DB768858E3`
-
-Passed before failure:
-
-- automatic production scheduler start;
-- `SCHED_PROD_CONSOLE_ONLINE` from Thread/PSP;
-- host-MSP WFE idle progression;
-- full `18/18` safe command surface;
-- all `8/8` invasive diagnostics rejected with `SCHED_DIAG_BUSY`;
-- production stack `580 / 1024`, margin `444`, canary intact;
-- RX drops/errors `0` before burst.
-
-Failure:
-
-- burst produced 14 `PONG`;
-- scheduler returned `0`;
-- fail-closed emitted `SCHED_PROD_UNEXPECTED_RETURN` and `SCHED_PROD_FATAL`.
-
-This evidence makes the scheduler-core race closure mandatory before C3.6 can proceed.
-
 ## 13. Fail-closed return semantics
 
 The production console task is intended to be persistent.
@@ -432,37 +403,3 @@ MSP bootstrap
 ```
 
 without introducing a second blocking model, dual console owners, or new shared-device concurrency.
-
-
-## 16. Final accepted result — 2026-09-14
-
-Accepted C3.6 candidate:
-
-- path: `build\normal_boot_production_ownership_atomic_racefix_v1\os.bin`
-- bytes: `21832`
-- SHA-256: `4E3C82B68C7E5B2D6EEE72BFD12FD282F944A32934FB891E5C24B585FE2695BB`
-- scheduler core: `src/kernel/scheduler.c` SHA-256 `FA649EF24569AEE653A1CA022778237F76FF236A3F0B1B38FDDA8FB06F867649`
-- production ownership source: `src/kernel.c` SHA-256 `FE046521F7A017B3DE204E984ECC392CA471C82824530B00EFCBFDFA433658F1`
-
-The migration architecture in this document is accepted.
-
-Final hardware facts:
-
-- production scheduler automatic and cooperative;
-- console execution on PSP in task 0;
-- task 1 UNUSED;
-- host MSP WFE idle;
-- safe surface 18/18;
-- diagnostics 8/8 BUSY;
-- atomic burst regression 4 x 32 PASS;
-- 128/128 PONG;
-- zero RX drops/errors and final depth zero;
-- production stack 580 used / 444 margin;
-- MSP 320 used / 1664 margin;
-- final target identity exact;
-- OLED runtime restore PASS;
-- physical `OLED PASS`.
-
-The scheduler-core exception to the original source boundary is now closed and accepted: only the PRIMASK-atomic host classification change in `src/kernel/scheduler.c` was required. No scheduler API/header expansion was introduced.
-
-Publication is the only remaining milestone work.

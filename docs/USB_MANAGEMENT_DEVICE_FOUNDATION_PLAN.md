@@ -415,29 +415,6 @@ Accepted Gate 4 disposition:
 
 Gate 1/2/3 source diffs do not modify OLED/UI/application-rendering logic, and Gate 3 found no visible-regression signal. No additional physical OLED run is required.
 
-## 16. Gates 5–7
-
-Gate 5:
-- synchronize canonical docs with exact accepted hashes/results;
-- no source mutation.
-
-Gate 6:
-- one exact acceptance commit containing only the accepted source/docs set;
-- no rebuild drift after hardware acceptance.
-
-Gate 7:
-- fresh fetch;
-- prove remote is direct parent;
-- ordinary non-force push;
-- fresh post-push fetch;
-- prove `HEAD == origin/main`, clean, ahead/behind `0/0`.
-
-Accepted publication result: Gate 5 PASS (docs-only, accepted source unchanged); Gate 6 PASS at commit `1f88083843c6aae9fd228ad2d677f9252b889a11`, commit tree `931f1cbce8bc7c043bf27626c6127ac7cab9acb9`; Gate 7 PASS by ordinary non-force push with fresh post-push `HEAD == origin/main == FETCH_HEAD` and clean ahead/behind `0/0`.
-
-Next boundary after publication:
-
-`HOST_CONTROL_APPLICATION_FOUNDATION`
-
 ## 17. Explicit non-goals
 
 Not part of this boundary:

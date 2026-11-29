@@ -2,7 +2,7 @@
 
 **Current decision (architecture re-review C, 2026-10-15): `NO_GO_UNCONSUMED_RUNTIME_WRAPPER`.** Do **not** implement `HostManagementRuntime` merely to satisfy the former Gate-1 two-file plan. This is a reviewed **planning decision**, not a tested or released new product feature. This architecture-C no-go decision **was actually accepted/published** in `87639102c938146c4f68d4cb2b52df18ab591374` with exact GitHub Actions `38744214870` SUCCESS. The later concrete Desktop inspector is independently implemented/published (`4729341`, exact CI `38748957900`); neither event authorizes the rejected wrapper or a Web service.
 
-Boundary: `HOST_MANAGEMENT_SERVICE_FOUNDATION`; global current state: `docs/CURRENT_STATE.md`; evidence and gates: historical internal qualification record. The selected **product goal**—usable local Host management with a future browser presentation—remains valid. There is **no active Stage-A implementation authorization** until a *concrete consumer* demonstrates missing behavior, with its own implementation boundary.
+The local Host service design is consumer-first. See current state for actual product status.
 
 ## 1. Verified present-state architecture
 
@@ -42,11 +42,3 @@ The most direct eligible **next tangible user feature** is a local Host read-onl
 - Recovery uses USB **locator equality**, not a stable authenticated MCU identity; same-locator replacement may be a different board. Do not imply device attestation or broad remote/control permission.
 - `StateChanged` uses queued callbacks; it is not a synchronous completion/notification-drain contract. Do not cache independent stale Ready state or invoke external callbacks while holding new management locks.
 - The trusted Core façade contains three Control operations. A future Web/read-only application must enforce **explicit server route authorization** and not export the Core object or raw `ExecuteAsync` to untrusted callers.
-
-## 4. History, resources, change authorization and evidence
-
-The original six-doc Gate-0 selection `bfb30d5f23389b54f0c114959640dc2d5a6291f9` (CI `38732869436`), lockfile scope Amendment A `0f95c2e5036652251976a0f7d6d5f62ea419116d` (CI `38733800122`), previous in-process Correction B `18e5037a9a3adf04f1bcb7cd88785ea4365e2b6c` (CI `38739187311`) and status sync `bdc5cdfe0faca0bc06f515517d7c7c230474cb83` (CI `38740180025`) are **genuine successful docs-only publications**. The designs were refined; those CI results did **not** build a new service.
-
-No new MCU code/bootloader, host executable/core source, project/lockfile, CI workflow, key, signer, Flash or device operation is authorized by this doc-only review. ARM physical split remains 8-KiB bootloader / 52-KiB application / 2-KiB metadata / 2-KiB config; historical measured application 51,972/53,248 B and accepted static RAM 10,968/11,264 B are **not** current-HEAD ARM measurements or live task-stack headroom. Before target-resident features, demand fresh ELF/BIN/MAP/.su and stack accounting.
-
-To accept **this documentation correction**, review exact allowed docs paths, `git diff --cached --check`, normal non-force commit/push, fresh fetch clean `HEAD == origin/main`, and actual exact-SHA GitHub Host CI (Core ≥84; Transport ≥24; failed/skipped=0; clean Release; output hygiene PASS). **The next code feature needs its own implementation tests, not another design-only CI.** Do not reopen historical key/custody operations.

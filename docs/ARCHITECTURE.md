@@ -72,13 +72,11 @@ Gate 2 is accepted (evidence SHA-256 `CF8492497990C799602E53AAD59490E9EBDA399C40
 
 Canonical design/acceptance/protocol:
 `docs/FIRMWARE_UPDATE_BOOTLOADER_FOUNDATION_PLAN.md`
-historical internal qualification record
 `docs/FIRMWARE_UPDATE_BOOTLOADER_PROTOCOL_V1.md`
 
 ## Published boundary — Boot / desktop UI foundation
 
 Canonical design: `docs/BOOT_DESKTOP_UI_PLAN.md`.
-Canonical acceptance: historical internal qualification record.
 
 The first UI implementation remains deliberately below the application runtime. It adds only `BOOT_SPLASH -> DESKTOP_HOME`, preserving the two-task topology. Bootstrap may perform the one initial splash render before scheduler start; after that, task0 / Thread-PSP is the single normal OLED writer. Task0 uses the accepted timed wait with a 250 ms timeout to service UI state while retaining immediate UART/CDC event wakes. The minimum splash dwell is 1000 ms but never delays scheduler/IWDG startup.
 
@@ -89,7 +87,6 @@ The boot/desktop boundary is published at commit `d1d2230ef70c3e7ffc6e8e01eec82e
 ## Published boundary — OLED dirty-region optimization
 
 Canonical design: `docs/OLED_DIRTY_REGION_OPTIMIZATION_PLAN.md`.
-Canonical acceptance: historical internal qualification record.
 Canonical deferred engineering policy: `docs/DEFERRED_OPTIMIZATION_ROBUSTNESS_BACKLOG.md`.
 
 `OLED_DIRTY_REGION_OPTIMIZATION` is accepted through Gate 7 and published at commit `39690c9ef103cbcf93272df8bad0359a934b7dc1`, tree `f195fac5ce733c36a1d955e0fbe687ee6c83b605`. It retains one 512-byte framebuffer and adds bounded 16-bit horizontal dirty spans for the existing eight-page maximum. No-op writes remain clean; the aligned renderer uses the same change-aware byte path; `ssd1306_present()` programs exact page+column windows and transfers only the dirty span. The production `mono_fb_t` growth is 32 bytes; total named persistent optimization metadata is 55 bytes and accepted static SRAM is `9848 / 20480`, below the frozen `9856` ceiling. Normal minute/SYSTEM/USB updates are component-local and do not clear/recompose the whole framebuffer or rerasterize console content; initial render, splash->home, explicit restore and recovery may still perform full composition. A second framebuffer remains forbidden.
@@ -103,7 +100,6 @@ Gate 6/7 publication is complete by ordinary non-force push; final repository st
 ## Published boundary — Application runtime foundation
 
 Canonical design: `docs/APPLICATION_RUNTIME_FOUNDATION_PLAN.md`.
-Canonical acceptance: historical internal qualification record.
 
 `APPLICATION_RUNTIME_FOUNDATION` implements the static firmware-linked application model frozen by the published architecture foundation. Gate 0 fixes two initial system applications (`system.home=0x0001`, `device.info=0x0002`), one foreground app, explicit lifecycle state, task0-only serialized callbacks, a pointer-free fixed semantic event object, a bounded system-state service snapshot and a three-row application view model. Applications own content rows only; the status bar, drivers, scheduler, IWDG and IRQ policy remain system-owned.
 
@@ -274,7 +270,6 @@ Production ownership remains two cooperative PSP tasks. Task0 owns both the USB 
 Parser state is per transport so UART and CDC streams may interleave without corrupting a shared partial command. Command semantics remain shared and a response is routed only to its originating transport.
 
 Canonical design: `docs/USB_CDC_ACM_CONSOLE_PLAN.md`.
-Canonical acceptance: historical internal qualification record.
 
 ## Accepted architecture — transport-neutral shell/RPC foundation — PUBLISHED `0c33304d2db86e54d715905393f49147bb6dd2ea`
 
@@ -312,7 +307,6 @@ Implemented service invariants:
 - binary wire framing and public numeric RPC method IDs remain the next independent transport boundary.
 
 Canonical design: `docs/SHELL_RPC_FOUNDATION_PLAN.md`.
-Canonical acceptance: historical internal qualification record.
 
 ## Accepted architecture — binary framed transport foundation — PUBLISHED `2fde9025a51021511e73a76b561f7983ca655e2f`
 
@@ -356,7 +350,6 @@ Protocol v1 architecture:
 
 Canonical wire contract: `docs/BINARY_FRAMED_TRANSPORT_PROTOCOL.md`.
 Canonical design: `docs/BINARY_FRAMED_TRANSPORT_PLAN.md`.
-Canonical acceptance: historical internal qualification record.
 
 Accepted binary transport proof — 2026-09-16:
 
@@ -383,7 +376,6 @@ The local UI lifecycle is explicitly separated into bootstrap splash, desktop/ho
 Firmware owns hardware, safety, application lifecycle and the local UI. The future Deus OS Control Panel owns discovery, protocol negotiation, human-facing management UI, diagnostics presentation, host plugins and later transfer/update orchestration.
 
 Canonical plan: `docs/OS_APPLICATION_AND_UI_MODEL_PLAN.md`.
-Canonical acceptance: historical internal qualification record.
 
 Exact implementation order after this docs-only boundary:
 
@@ -422,7 +414,6 @@ The hardware functional matrix is complete. Gate 6 locally accepted publication 
 
 Canonical design: `docs/FIRMWARE_UPDATE_BOOTLOADER_FOUNDATION_PLAN.md`.
 Canonical protocol: `docs/FIRMWARE_UPDATE_BOOTLOADER_PROTOCOL_V1.md`.
-Canonical acceptance: historical internal qualification record.
 
 ## 1. Boot flow
 

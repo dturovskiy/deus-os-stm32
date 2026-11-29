@@ -47,23 +47,6 @@ FDC-05 may also consume `system_service_state` introduced by FDC-06 but does not
 
 No universal `kernel_context_t`, service locator, hidden extracted-state `extern`, dependency cycle, heap, HAL, Arduino, FreeRTOS, new task/SVC/queue/mutex/timer framework, or line-count-only split.
 
-## Gates
-
-- Gate 0 — this ownership/source-boundary freeze.
-- Gate 1 — exact extraction with static dependency review.
-- Gate 2 — fresh firmware build/resource/stack/public-ABI validation.
-- Gate 3 — hardware/runtime equivalence including UART/I2C/OLED/USB/scheduler/IWDG and exact Flash candidate.
-- Gate 4 — physical OLED disposition (`PASS` when rendering semantics changed; otherwise unchanged-UI automated regression with explicit rationale).
-- Gate 5 — documentation and architecture audit reconciliation.
-- Gate 6 — normal local acceptance commit.
-- Gate 7 — ordinary non-force publication and fresh remote verification.
-
-## Gate 5 accepted state
-
-Gates 1–4 are accepted on exact candidate tree `bb99acf111dfa3a78193b4e5d3376fa077defa1e`, application `51972/53248` bytes / SHA-256 `0EC605A42511C9E71BE9B0D9BE96B5F0B0EBAFC12E81FFC509A416E5FCE14446`. The consolidated Gate-1..3 proof is SHA-256 `E5A9545F0FEAFB601234E8BE8B2D2D184D1614F7B96BC44C99C88BF26B113788`; the final hardware Gate-4 evidence is `private run archive`, SHA-256 `72DD52218DF50D5DEFFEDB796855666DED92D00D1053488CC3B68C93D89AFC01`. It proves the natural clock/USART1/I2C1/PC13 owners, retained UART/I2C/USB/scheduler/IWDG behavior, final exact Flash identity, and physical OLED PASS on the unchanged exact candidate. Documentation/architecture reconciliation is accepted at Gate 5; no universal context, service locator, hidden extracted-state `extern`, HAL/RTOS or framework-only split was introduced.
-
-Gate 6 committed the exact accepted source/docs candidate at `6aa2df19ab02c14bde38833e738fe825008102e8`. Gate 7 published that commit by ordinary non-force push; fresh fetch proved `HEAD == origin/main == FETCH_HEAD == 6aa2df19ab02c14bde38833e738fe825008102e8`, clean worktree/index and ahead/behind `0/0`.
-
 ## Exit criterion
 
 FDC-05 closes only when the natural low-level owners above are no longer root-private implementation domains, no substitute god abstraction or hidden coupling was introduced, build/resource/stack/public ABI remain within accepted ceilings, and hardware equivalence is proven on the exact candidate.

@@ -20,7 +20,6 @@ Published parent:
 
 Canonical acceptance:
 
-historical internal qualification record
 
 ## 1. Purpose
 

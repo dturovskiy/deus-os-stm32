@@ -45,10 +45,7 @@ Authorized deterministic tests:
 Authorized documentation:
 
 - this plan;
-- historical internal qualification record;
 - `docs/CURRENT_STATE.md`;
-- historical internal qualification record;
-- historical internal qualification record;
 - closure-only changelog/roadmap/checklist reconciliation after acceptance.
 
 No target firmware, protocol, transport, script, linker, Flash or hardware source is authorized.
@@ -136,38 +133,6 @@ This boundary does not:
 - change target session timeout;
 - change persistence, Flash, protocol flags/opcodes/statuses;
 - perform target/USB/UART/SWD/Flash hardware operations.
-
-## 10. Gates
-
-### Gate 0 — freeze
-
-PASS when exact baseline, source scope, active-session window, cleanup deadline, primary-error preservation and deterministic proof are frozen.
-
-### Gate 1 — implementation/static ownership
-
-PASS when product mutation is confined to `AssetTransferClient.cs`, tests to `ClientTests.cs`, and no second correlation/retry/session owner is introduced.
-
-### Gate 2 — deterministic host validation
-
-Require:
-
-- complete Core test suite PASS;
-- Core Release build PASS with zero warnings/errors;
-- exact candidate hash/path proof;
-- `git diff --check` PASS;
-- TARGET_IO=NONE / FLASH_MUTATION=NONE.
-
-### Gate 3 — reconciliation
-
-Record exact test count, source/test hashes, evidence SHA-256 and confirm RDC-01 closes only transaction/session cleanup.
-
-### Gate 4 — local acceptance commit
-
-Exact staged path review, staged diff check, one normal local commit.
-
-### Gate 5 — publication
-
-Fresh direct-parent proof, ordinary non-force push, fresh-fetch clean `HEAD == origin/main == FETCH_HEAD`, ahead/behind `0/0`.
 
 ## 11. Exit criterion
 

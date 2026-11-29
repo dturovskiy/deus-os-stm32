@@ -41,7 +41,6 @@ Authorized deterministic tests:
 Authorized documentation:
 
 - this plan;
-- historical internal qualification record;
 - `docs/CURRENT_STATE.md`;
 - closure-only documentation required after accepted validation.
 
@@ -88,38 +87,6 @@ At minimum:
 4. Unknown non-abandoned request IDs remain fatal through the existing channel contract.
 5. Existing RPC abandoned-stream and Firmware Update single-response tests remain unchanged and PASS.
 6. No target/native transport/script source changes occur.
-
-## 7. Gates
-
-### Gate 0 — freeze
-
-PASS when baseline, root cause, exact path boundary, non-goals and proof requirements above are recorded.
-
-### Gate 1 — implementation/static ownership
-
-PASS when only the frozen Host Core/test paths plus boundary docs change and `DeviceProtocolChannel` remains the sole correlation owner.
-
-### Gate 2 — deterministic host validation
-
-Require:
-
-- all `DeusOs.Control.Core.Tests` PASS;
-- Core Release build PASS;
-- existing Firmware Update/RPC correlation regressions PASS;
-- `git diff --check` PASS;
-- target I/O NONE / Flash mutation NONE.
-
-### Gate 3 — reconciliation
-
-Record exact test counts/source hashes and classify any remaining Asset volatile-session cleanup separately rather than folding it silently into this boundary.
-
-### Gate 4 — local acceptance commit
-
-One normal local commit after exact staged-path review and clean staged diff check.
-
-### Gate 5 — publication
-
-Ordinary non-force publication only after fresh remote/direct-parent proof; post-push fresh fetch must prove `HEAD == origin/main == FETCH_HEAD`, clean worktree/index and ahead/behind `0/0`.
 
 ## 8. Exit criterion
 

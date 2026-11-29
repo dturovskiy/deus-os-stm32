@@ -31,55 +31,6 @@ Canonical predecessors:
 - `docs/HOST_CONTROL_APPLICATION_FOUNDATION_PLAN.md`;
 - `docs/BINARY_FRAMED_TRANSPORT_PROTOCOL.md`.
 
-## 0. Gate 0 reactivation — 2026-09-21
-
-The historical Gate 0 deferral remains preserved below, but its blocking condition has now changed.
-
-Reactivation repository baseline:
-
-- `HEAD == origin/main == 8a1fe87572a46b50b503ed5008c080705c517036`;
-- working tree clean;
-- ahead/behind `0/0`;
-- `FLASH_OWNERSHIP_LAYOUT_DECISION_V1` already published at that baseline.
-
-A concrete persistent consumer has been promoted:
-
-- consumer ID: `OLED_UI_LAYOUT_CONFIG_V1`;
-- canonical consumer contract: `docs/OLED_UI_LAYOUT_CONFIG_V1_CONSUMER.md`;
-- object type: `0x0001`;
-- exact consumer payload: `8 bytes`;
-- semantic owner: OLED console layout/clip;
-- compiled default: console rectangle `x=1, y=10, w=126, h=22`;
-- status bar remains frozen/system-owned at `128x9`;
-- persistence is required so operator-selected console layout survives reset and power removal.
-
-The shared future Flash map is also frozen by `docs/FLASH_OWNERSHIP_LAYOUT_DECISION.md`:
-
-- bootloader/recovery pages `0..7`, 8 KiB ceiling;
-- future application pages `8..61`, origin `0x08002000`, 54 KiB maximum;
-- persistent slot A/B pages `62/63`, 1 KiB each.
-
-Infrastructure prerequisites already accepted before this reactivation:
-
-- repository-owned firmware build entrypoint `scripts/build_firmware.ps1`;
-- read-only current-board MCU/Flash/protection preflight;
-- seven project-local host package locks and accepted Windows/Linux SDK restore/build/test reproducibility.
-
-Therefore `DEFERRED_NO_REAL_CONSUMER` is no longer the current disposition. Gate 0 is reopened for the remaining architecture/protocol/persistence acceptance work.
-
-**Gate 1 is now authorized only after the 2026-09-22 cross-contract closure PASS recorded in the acceptance plan.**
-
-Before Gate 1 may be authorized, reopened Gate 0 must still freeze and accept:
-
-1. first-class bounded binary transfer ABI — **FROZEN** in `docs/ASSET_CONFIGURATION_TRANSFER_PROTOCOL_V1.md`;
-2. persistent A/B record envelope and atomic commit/selection rules — **FROZEN** in `docs/ASSET_CONFIGURATION_PERSISTENCE_V1.md`;
-3. new resource ceilings against the 54 KiB future application region — **FROZEN** in `docs/ASSET_CONFIGURATION_RESOURCE_BUDGET_V1.md`;
-4. Flash wear/timing/watchdog/USB continuity policy — **FROZEN** in `docs/ASSET_CONFIGURATION_FLASH_OPERATION_POLICY_V1.md`;
-5. deterministic reset/power-loss fault-injection matrix — **FROZEN** in `docs/ASSET_CONFIGURATION_FAULT_INJECTION_V1.md`;
-6. recovery-bundle/ST-LINK restoration procedure for destructive acceptance — **FROZEN** in `docs/ASSET_CONFIGURATION_STLINK_RECOVERY_V1.md`.
-
-This reactivation is documentation/design work only. It performs no source implementation, linker migration, vector relocation, Flash erase/program, capability advertisement or target I/O.
-
 ## 1. Purpose
 
 This boundary exists to add bounded transfer and persistent non-executable configuration/assets only when a concrete target consumer exists.
@@ -121,27 +72,6 @@ Existing future-consumer documentation does not satisfy the implementation trigg
 - `docs/OS_APPLICATION_AND_UI_MODEL_PLAN.md` describes target packages as later USB-transferable non-executable resources and explicitly requires persistence policy before implementation.
 
 Therefore Gate 0 does not identify a current v1 target object whose persistence is required now.
-
-## 3. Historical Gate 0 disposition
-
-Gate 0 disposition is:
-
-`DEFERRED_NO_REAL_CONSUMER`
-
-Consequences:
-
-- no Gate 1 implementation is authorized;
-- capability bit 5 remains reserved but unadvertised;
-- no target Flash erase/program code may be added under this boundary;
-- no persistence Flash region may be consumed merely to reserve future storage;
-- no transfer RPC/frame extension may be implemented yet;
-- no host upload/download UI or CLI command may be added yet;
-- no linker partition change is made solely for this deferred boundary;
-- no generic storage/filesystem/package framework is authorized.
-
-This is a fail-closed architectural result, not a product failure.
-
-This historical disposition is superseded for current work by the Gate 0 reactivation record in Section 0; it remains the reason no implementation was started before a concrete consumer existed.
 
 ## 4. Reactivation trigger
 
@@ -443,18 +373,3 @@ This bounded implementation boundary does not authorize:
 - network services;
 - cryptographic framework added without a concrete trust requirement;
 - generic persistence API designed for hypothetical future consumers.
-
-## 19. Gate sequence after reactivation
-
-The reopened boundary uses this gate sequence:
-
-- Gate 0 — concrete consumer + architecture/protocol/persistence/partition contract freeze;
-- Gate 1 — bounded source implementation;
-- Gate 2 — clean build/unit/static/resource acceptance;
-- Gate 3 — hardware transfer/persistence/runtime acceptance including read-only preflight;
-- Gate 4 — consumer-specific physical/semantic acceptance when applicable;
-- Gate 5 — reset/power-loss/reconnect/recovery/fault-injection acceptance;
-- Gate 6 — docs finalization + one normal local acceptance commit;
-- Gate 7 — ordinary non-force publication and remote verification.
-
-All six Gate-0 design contracts remain frozen. Gates 1–5 implementation/fault/recovery acceptance and the Gate-6 publication activation candidate passed; the exact 42-path acceptance set was committed and Gate 7 completed ordinary non-force publication at `562e786ffa734da055c23144ec4256bc8961bbaf`. This file remains the frozen design contract; later resource recovery or Bootloader work must not silently reinterpret it.

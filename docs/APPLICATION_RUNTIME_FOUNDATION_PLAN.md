@@ -24,7 +24,6 @@ Published repository prestate:
 Canonical architecture parent:
 
 - `docs/OS_APPLICATION_AND_UI_MODEL_PLAN.md`;
-- historical internal qualification record;
 - `docs/FOUNDATION_ARCHITECTURE_GAP_REVIEW.md`.
 
 ## 1. Purpose
@@ -264,28 +263,6 @@ GCC `-fstack-usage` remains part of build evidence for new application-runtime f
 
 No general heap is allowed.
 
-## 11. Initial Gate 1 source boundary
-
-Gate 1 is initially authorized to modify only:
-
-```text
-include/kernel/application_runtime.h      NEW
-src/kernel/application_runtime.c          NEW
-include/kernel/command_service.h
-src/kernel/command_service.c
-src/kernel.c
-```
-
-Published SHA-256 guards for existing files:
-
-```text
-include/kernel/command_service.h  E11F19270B003A3065A1F7B4B27831E50AC54C7C1B20A540F1C0D51D1B078A3D
-src/kernel/command_service.c      F064E3D9A0B3383917E2B30D1BB6227A8BA870A16D49210A735EBF8796B26430
-src/kernel.c                      21120F6A6C824B8880C4FE096F2E8B3B9DB9F66879082774A85C13B20A1C8A69
-```
-
-No scheduler, USB driver, binary framing, OLED driver/gfx, linker or startup edit is authorized initially. Any source-boundary expansion requires an explicit Gate 1 review before mutation.
-
 ## 12. Gate 1 deterministic/static proof requirements
 
 Gate 1 must prove at minimum:
@@ -356,20 +333,6 @@ Require explicit `PHYSICAL_OLED=PASS` after observing:
 - minute and USB status changes while `device.info` is active do not overwrite/corrupt its content rows;
 - no stale glyphs or blank/off pulse during app switch;
 - `uiruntime` restores the active app correctly.
-
-## 16. Gates 5–7
-
-Gate 5 synchronizes canonical documentation/evidence and records exact candidate/resource/hardware/physical results. Accepted evidence is Gate 2 `75719A35004401F9A941E187EC93978961252388B03F892DE98CBA40479492A6`, Gate 3 `1158485D1A0C90FA4931589F10298154E6522A568220A48C4A6BE67EFA54FC52` with log `703C41A7493D078E456A5721EAFEFF821A152D217FB3F30AB8C809D7452A6B36`, and Gate 4 `ED0F022A60174AEEA487B64216885AFA72D768CA81CF60E14A347DEAC58B2F86` with `PHYSICAL_OLED=PASS`.
-
-Gate 5 evidence is `817D12D74D88F1C0F31C502B0715F038FF356382E56FC0D5421DC237239D78BC`.
-
-Gate 6 accepted the exact reviewed source/docs set as commit `25752fba557b1a1b518265a93bde05d3a6a3f9ad`, tree `24624db70923bdaa77f134cc956423511785c199`; evidence `203F9A99E09F76C7F99B6C06EF073BE4F55949545188F7302E394AB20AEED068`.
-
-Gate 7 published that commit by ordinary non-force `git push origin main:main`; evidence `855FC891003E1A67EBF6C5FDE559EEF0F1450A83828FCF66EFC6D00DB3C51EBB`. Fresh fetch verified `HEAD == origin/main == FETCH_HEAD`, clean repo and ahead/behind `0/0`.
-
-After publication, exact next boundary:
-
-`KERNEL_COMPOSITION_ROOT_DECOMPOSITION`
 
 ## 17. Non-goals
 

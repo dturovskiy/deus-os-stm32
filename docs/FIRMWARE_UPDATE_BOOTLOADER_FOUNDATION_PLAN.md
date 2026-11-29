@@ -547,26 +547,6 @@ The immutable recovery image covers exactly Flash pages 0..61 (`0x08000000..0x08
 
 Recovery has three modes: `VALIDATE_ONLY`, `PRESERVE_PERSISTENCE`, and `CLEAN_STATE`. The two target-mutating modes use Windows ST-LINK/CubeProgrammer, explicit page erase only, no mass erase/read-unprotect/RDP/option-byte mutation, pre-read full Flash, full post-readback, byte-exact pages 0..61 verification, and either byte-exact persistence preservation or erased pages 62/63. CubeProgrammer mode is never implicit: pre-mutation/read-only probes use and verify `mode=HOTPLUG`; authorized erase/program operations use and verify `mode=NORMAL` to halt the core deliberately; post-program readback and final software-reset/release use and verify `mode=HOTPLUG`. Gate 5 must bind the accepted Gate-4 recovery ZIP SHA and pass `VALIDATE_ONLY` before its first target mutation.
 
-## 16. Gate sequence
-
-1. Gate 0A contract/source audit.
-2. Gate 0B linked-size/relocation feasibility against the already-frozen architecture decisions.
-3. Gate 1 behavior-preserving host ownership split + exact product source boundary.
-4. Gate 2 application relocation/build/handoff foundation.
-5. Gate 3 bootloader/update transport/security implementation.
-6. Gate 4 fresh build/static/host tests + immutable recovery bundle.
-7. Gate 5 hardware normal-boot/update/interruption/authenticity/recovery acceptance.
-8. Gate 6 docs + one normal local acceptance commit.
-9. Gate 7 ordinary non-force publication.
-
-Primitive isolation may split a gate further but may not weaken security, recovery or publication requirements.
-
-## 17. Gate 0 exit
-
-Gate 0 passes only when update entry, transport, authenticity/trust, image validity/metadata and host ownership decisions are frozen and the selected real minimum composition fits 8 KiB.
-
-Fail closed as BLOCKED_8K, BLOCKED_SECURITY_CONTRACT, BLOCKED_STORAGE_MODEL or BLOCKED_HOST_OWNERSHIP rather than silently removing a required responsibility.
-
 ## 18. Post-publication robustness closure — `FDC-08`
 
 The published v1 update/bootloader boundary remains accepted. The 2026-10-03 architecture/code audit promotes the following residual robustness work into a mandatory closure slice before later service/Web/network expansion:
