@@ -140,17 +140,6 @@ On the real Linux libusb management adapter:
 - same physical-port locator reopens and fresh negotiation/ping succeeds;
 - target is not reflashed.
 
-## 12. Gates
-
-- Gate 0 — this documentation/source-boundary freeze.
-- Gate 1 — exact implementation/static review.
-- Gate 2 — deterministic Transport/Core tests + Release builds + exact pre/post host evidence.
-- Gate 3 — Windows real-platform bounded-cancel/dispose/reopen acceptance.
-- Gate 4 — Linux real-platform bounded-cancel/dispose/reopen acceptance.
-- Gate 5 — canonical documentation reconciliation.
-- Gate 6 — one normal local acceptance commit.
-- Gate 7 — ordinary non-force publication + fresh remote/GitHub verification.
-
 ## 13. Non-goals
 
 Not authorized:

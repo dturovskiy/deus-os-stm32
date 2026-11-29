@@ -301,18 +301,6 @@ C3.9 does not add:
 - preemptive normal production;
 - HAL, Arduino or FreeRTOS.
 
-## 15. Gate sequence
-
-1. Gate 0 — canonical planning/docs synchronization.
-2. Gate 1 — `src/kernel.c` implementation only.
-3. Gate 2 — fresh GNU build validation.
-4. Gate 3 — real hardware two-production-task acceptance.
-5. Gate 4 — physical OLED conditional N/A if unchanged-source policy passes.
-6. Gate 5 — docs/evidence finalization.
-7. Gate 6 — local acceptance commit.
-8. Gate 7 — ordinary non-force publication.
-
-
 ## 16. Acceptance record — 2026-09-15
 
 Accepted candidate:

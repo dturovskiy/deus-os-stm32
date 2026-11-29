@@ -307,37 +307,6 @@ This boundary does not add:
 - USB descriptor/protocol redesign;
 - firmware update/bootloader.
 
-## 15. Gate order
+## 15. Display and runtime validation
 
-```text
-Gate 0  architecture/source-boundary freeze
-Gate 1  exact source implementation + self/static review
-Gate 2  fresh GNU build/link/resource validation
-Gate 3  retained UART/USB/scheduler/IWDG hardware acceptance
-Gate 4  mandatory physical OLED visual acceptance
-Gate 5  docs/evidence finalization
-Gate 6  local acceptance commit
-Gate 7  ordinary non-force publication
-```
-
-Accepted Gate 2/3 candidate/evidence:
-
-```text
-candidate tree          41e0c7cd345dd64d3b5336abf2fc46d446f19ecb
-BIN                     41520 bytes
-BIN SHA-256              A9E3A929118C32A836CE069FC0D18828A8776A9A648EB4B228060D2336E5CC42
-ELF                     70700 bytes
-ELF SHA-256              62A827893CC1EF44B18025E87B8299792636CA2D93093ED569F27F08A0B09F02
-MAP SHA-256              D051AB4EBDAD4609B7961E5F7441FF90C4AF56766F5A977023B0A58D1E9208A8
-Flash                   41520 / 65536
-SRAM                    9792 / 20480
-Gate 2 evidence          62EA3D8DCA364F178D8D0B649740DCF551D095FC33F5E21AA424C3E23C8FF729
-Gate 3 evidence          2B9EA2BB00671E829C5F4718FD63EC68889B25347EABF1D7FEF65191E5C3C0CD
-Gate 4                   PHYSICAL_OLED=PASS
-```
-
-After Gate 7, exact next boundary:
-
-`OLED_DIRTY_REGION_OPTIMIZATION`
-
-That optimization must retain the single 512-byte framebuffer and use bounded page/column dirty spans; a second framebuffer is not required. After it, proceed to `APPLICATION_RUNTIME_FOUNDATION`.
+Retain the single 512-byte framebuffer, bounded page/column dirty spans, scheduler/IWDG and UART/USB behavior; require physical OLED validation for visual changes. No second framebuffer is required.

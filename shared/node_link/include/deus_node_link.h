@@ -1,8 +1,4 @@
-/* Deus Node Link v0 — frozen REV2, source-only contract.
- * A000017 E002 T007 G001; frozen source SHA-256:
- * 899E2FBF4366CE91C31D6B1E6B481195DEECE5DF21AD4495F78E1D450DE406BA
- * ISO C11, no HAL/SDK, no heap, no hardware I/O.
- */
+/* Deus NodeLink v0 — allocation-free portable C11 protocol API. */
 #ifndef DEUS_NODE_LINK_H
 #define DEUS_NODE_LINK_H
 #include <stddef.h>

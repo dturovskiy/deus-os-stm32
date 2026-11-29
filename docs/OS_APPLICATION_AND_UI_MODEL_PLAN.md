@@ -131,7 +131,7 @@ The scheduler event-bit mechanism remains an internal wake/notification primitiv
 If queued delivery is introduced, backpressure/drop/coalescing semantics must be explicit. A queue is not required merely to define semantic events: initial app dispatch may remain serialized in task0 until a real producer/consumer topology justifies a queue.
 
 Canonical completeness/gap review:
-`docs/FOUNDATION_ARCHITECTURE_GAP_REVIEW.md`.
+`docs/ARCHITECTURE.md`.
 
 ## 5. Runtime ownership model
 

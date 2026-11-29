@@ -4,17 +4,15 @@ Status: **CANONICAL ARCHITECTURE / INVARIANTS — CURRENT PROJECT STATE IS OWNED
 
 ## Foundation completeness constraints
 
-Canonical review: `docs/FOUNDATION_ARCHITECTURE_GAP_REVIEW.md`.
-
 The published kernel/transport substrate is sufficient to proceed to boot/desktop and the static application runtime without speculative kernel expansion. The following rules are now part of the architecture:
 
 - scheduler event bits are internal wake notifications and must not become stable application event IDs;
-- `APPLICATION_RUNTIME_FOUNDATION` owns a bounded semantic application event/service contract;
+- the application runtime owns a bounded semantic application event/service contract with explicit stable IDs, source semantics, payload ownership, no pointer-lifetime ambiguity and explicit backpressure/drop/coalescing policy if queued delivery is added; ISR handlers publish bounded state and wake tasks rather than running application policy;
 - generic timers, queues, synchronization primitives and runtime statistics remain consumer-driven extensions; scheduler-internal PRIMASK save/restore is not a public mutex/semaphore API;
 - host-facing system identity is explicit through `sysinfo` and remains distinct from USB identity and transport protocol capability flags;
-- accepted `KERNEL_COMPOSITION_ROOT_DECOMPOSITION` candidate tree `883cecc8d78306fa28b252332dc9d654fde95b5a` uses Flash `48636/65536`, SRAM `10032/20480`, and final task0/task1 margins `384/424`; `src/kernel.c` is reduced from `5100` to `3405` lines with application bridge, application command and scheduler diagnostic ownership extracted without a universal god object or hidden cross-module state; Gate 2 evidence is `E46AD8B481D612D29F9E514106D11A9FAF861FA0CAF22AF6764D2711B6485549`, Gate 3 evidence is `2FE593A80FB42BF3808AFAE397A3205FD64824873FF867ED3277D91010AFAC42`, and Gate 4 is `PHYSICAL_OLED=PASS`; after publication, `USB_MANAGEMENT_DEVICE_FOUNDATION` owns the production Windows USB profile: vendor-specific WinUSB management transport with explicit product identity/device-interface GUID, reusing the accepted binary RPC above transport; CDC/COM must not remain the primary production host API;
+- the kernel composition root delegates application bridge, application commands and scheduler diagnostics without a universal mutable object; native USB Management uses the current vendor-specific WinUSB interface and stable RPC semantics, not CDC as the primary host API;
 - bounded persistent target state v1 is accepted through published `ASSET_CONFIGURATION_TRANSFER_FOUNDATION`; any broader storage/update format still requires its own versioning, integrity, atomic recovery and wear policy;
-- current `fault_record` is normal `.bss` runtime state and is cleared by reset; bounded previous-boot crash/reset retention is later observability work;
+- current `fault_record` is normal `.bss` runtime state and is cleared by reset; bounded previous-boot crash/reset retention is later observability work. A retained record needs version/integrity, boot/reset cause, valid fault registers and consumed/cleared semantics; choose retention only after exact reset/power behavior is established;
 - CRC-16 and explicit destructive intent are not authentication; trust-sensitive network mutation and firmware update require a separate security/authenticity contract;
 - controlled reboot/update handoff belongs to the update/bootloader boundary;
 - internal-Flash ownership is realized by `docs/FLASH_OWNERSHIP_LAYOUT_DECISION.md`: bootloader/recovery pages 0..7 (`0x08000000..0x08001FFF`), executable application pages 8..59 (`0x08002000..0x0800EFFF`, 52 KiB), authenticated firmware metadata A/B pages 60/61, and persistent A/B pages 62/63; the earlier Asset-era 54-KiB application envelope is historical transition provenance, not the current executable application capacity;

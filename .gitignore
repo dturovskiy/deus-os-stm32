@@ -149,6 +149,11 @@ __pycache__/
 /docs/RESIDUAL_DEBT_DOCUMENTATION_CLOSURE_PLAN.md
 /docs/TARGET_DEAD_API_CLEANUP_PLAN.md
 
+# Historical standalone Asset recovery, incompatible with relocated firmware.
+/scripts/create_asset_recovery_bundle.ps1
+/scripts/stm32_asset_recovery.ps1
+/docs/ASSET_CONFIGURATION_STLINK_RECOVERY_V1.md
+
 # Historical fixed-version recovery admission profile, private tooling.
 /host/src/DeusOs.Control.Recovery.ReadOnly/
 /host/tests/DeusOs.Control.Recovery.Acceptance/

@@ -101,7 +101,7 @@ jobs:
               exit 1
             fi
             case "$item" in
-              *.py|scripts/bench/*|host/bench/*|docs/*_ACCEPTANCE_PLAN.md|docs/PUBLIC_REPOSITORY_SANITIZATION_*.md|docs/ARTIFACT_CUSTODY_AND_RECOVERY.md|docs/BENCH_DEVELOPMENT_WORKFLOW.md|docs/BOOTLOADER_READABILITY_CLEANUP_PLAN.md|docs/DEVELOPMENT_ENVIRONMENT_TOPOLOGY.md|docs/DOCUMENTATION_CONSISTENCY_CLOSURE_PLAN.md|docs/ESP01_016_WIFI_NORMAL24_DIAGNOSTIC_AND_BRINGUP_PLAN_20261121.md|docs/HARDWARE_OPERATOR_RELEASE_ADMISSION_PLAN.md|docs/HARNESS_EVIDENCE_RECOVERY_PLAYBOOK.md|docs/HARNESS_FAILURE_REGISTRY.md|docs/HOST_DEAD_SURFACE_CLEANUP_PLAN.md|docs/IMPLEMENTATION_PLAN.md|docs/KERNEL_COMPOSITION_ROOT_FINAL_CLEANUP_PLAN.md|docs/MASTER_EXECUTION_CHECKLIST.md|docs/PROJECT_HANDOFF.md|docs/REPOSITORY_CI_BASELINE_PLAN.md|docs/RESIDUAL_DEBT_CLOSURE_PROGRAM_PLAN.md|docs/RESIDUAL_DEBT_DOCUMENTATION_CLOSURE_PLAN.md|docs/TARGET_DEAD_API_CLEANUP_PLAN.md|host/src/DeusOs.Control.Cli/BenchFirmware*Command.cs|host/src/DeusOs.Control.Cli/BenchEspBridgeAdmissionCommand.cs|host/src/DeusOs.Control.Cli/BenchEspRawUartCommand.cs|host/src/DeusOs.Control.Cli/BenchEspRomBridgeCommand.cs|host/src/DeusOs.Control.Recovery.ReadOnly/*|host/tests/DeusOs.Control.Recovery.Acceptance/*|scripts/*release_source_lock*.json|Bundle/*|Evidence/*|ProtectedRecovery/*|Reports/*|Tools/*|Logs/*|Coordination/*|Archive/*|HostDependencies/*|Wheelhouse/*|private_docs_archive/*|*operator_failpath*.sh|scripts/normal10_swd_readonly_backup.ps1|scripts/build_wifi_arm_offline_candidate.ps1|scripts/prepare_wifi_arm_windows_inputs.ps1|scripts/wifi_arm_candidate_build_inputs_20261110.sha256|scripts/gate3_operator/*|scripts/gate4_entry/*|scripts/operator_bundle_guard/*)
+              *.py|scripts/bench/*|host/bench/*|docs/*_ACCEPTANCE_PLAN.md|docs/PUBLIC_REPOSITORY_SANITIZATION_*.md|docs/ARTIFACT_CUSTODY_AND_RECOVERY.md|docs/BENCH_DEVELOPMENT_WORKFLOW.md|docs/BOOTLOADER_READABILITY_CLEANUP_PLAN.md|docs/DEVELOPMENT_ENVIRONMENT_TOPOLOGY.md|docs/DOCUMENTATION_CONSISTENCY_CLOSURE_PLAN.md|docs/ESP01_016_WIFI_NORMAL24_DIAGNOSTIC_AND_BRINGUP_PLAN_20261121.md|docs/HARDWARE_OPERATOR_RELEASE_ADMISSION_PLAN.md|docs/HARNESS_EVIDENCE_RECOVERY_PLAYBOOK.md|docs/HARNESS_FAILURE_REGISTRY.md|docs/HOST_DEAD_SURFACE_CLEANUP_PLAN.md|docs/IMPLEMENTATION_PLAN.md|docs/KERNEL_COMPOSITION_ROOT_FINAL_CLEANUP_PLAN.md|docs/MASTER_EXECUTION_CHECKLIST.md|docs/PROJECT_HANDOFF.md|docs/REPOSITORY_CI_BASELINE_PLAN.md|docs/RESIDUAL_DEBT_CLOSURE_PROGRAM_PLAN.md|docs/RESIDUAL_DEBT_DOCUMENTATION_CLOSURE_PLAN.md|docs/TARGET_DEAD_API_CLEANUP_PLAN.md|host/src/DeusOs.Control.Cli/BenchFirmware*Command.cs|host/src/DeusOs.Control.Cli/BenchEspBridgeAdmissionCommand.cs|host/src/DeusOs.Control.Cli/BenchEspRawUartCommand.cs|host/src/DeusOs.Control.Cli/BenchEspRomBridgeCommand.cs|host/src/DeusOs.Control.Recovery.ReadOnly/*|host/tests/DeusOs.Control.Recovery.Acceptance/*|scripts/*release_source_lock*.json|Bundle/*|Evidence/*|ProtectedRecovery/*|Reports/*|Tools/*|Logs/*|Coordination/*|Archive/*|HostDependencies/*|Wheelhouse/*|private_docs_archive/*|*operator_failpath*.sh|scripts/normal10_swd_readonly_backup.ps1|scripts/build_wifi_arm_offline_candidate.ps1|scripts/prepare_wifi_arm_windows_inputs.ps1|scripts/wifi_arm_candidate_build_inputs_20261110.sha256|scripts/create_asset_recovery_bundle.ps1|scripts/stm32_asset_recovery.ps1|docs/ASSET_CONFIGURATION_STLINK_RECOVERY_V1.md|scripts/gate3_operator/*|scripts/gate4_entry/*|scripts/operator_bundle_guard/*)
                 echo "INTERNAL_OPERATOR_TOOLING_TRACKED=$item" >&2
                 exit 1
                 ;;
@@ -117,6 +117,31 @@ jobs:
 
       - name: Build Release Host solution
         run: dotnet build DeusOs.Control.sln --configuration Release --no-restore --warnaserror
+
+      - name: Test canonical NodeLink through both compilation paths
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d "$RUNNER_TEMP/deus-nodelink.XXXXXX")"
+          trap 'rm -rf "$tmp"' EXIT
+          gcc -std=c11 -E -P -I ../include ../src/drivers/deus_node_link.c > "$tmp/stm32.i"
+          gcc -std=c11 -E -P -I ../shared/node_link/include ../shared/node_link/src/deus_node_link.c > "$tmp/shared.i"
+          cmp "$tmp/stm32.i" "$tmp/shared.i"
+          for profile in stm32 shared; do
+            if [[ "$profile" == stm32 ]]; then
+              src=../src/drivers/deus_node_link.c
+              inc=../include
+            else
+              src=../shared/node_link/src/deus_node_link.c
+              inc=../shared/node_link/include
+            fi
+            for mode in O0 Os UBSAN; do
+              flags=(-O0)
+              if [[ "$mode" == Os ]]; then flags=(-Os); fi
+              if [[ "$mode" == UBSAN ]]; then flags=(-O1 -fsanitize=undefined -fno-sanitize-recover=all); fi
+              gcc -std=c11 -Wall -Wextra -Wpedantic -Werror "${flags[@]}" -I "$inc" "$src" ../shared/node_link/tests/node_link_tests.c -o "$tmp/test"
+              "$tmp/test"
+            done
+          done
 
       - name: Test exact STM32 ROM opcode6 bounds in actual C source
         run: |

@@ -24,7 +24,7 @@ Published repository prestate:
 Canonical architecture parent:
 
 - `docs/OS_APPLICATION_AND_UI_MODEL_PLAN.md`;
-- `docs/FOUNDATION_ARCHITECTURE_GAP_REVIEW.md`.
+- `docs/ARCHITECTURE.md`.
 
 ## 1. Purpose
 

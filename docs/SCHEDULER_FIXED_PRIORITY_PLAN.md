@@ -330,21 +330,6 @@ following hold:
 If any condition fails, Gate 4 becomes a required manual physical OLED check
 before documentation finalization.
 
-## 14. Gate order
-
-C3.8 gate order:
-
-1. **Gate 0** — planning/docs synchronization.
-2. **Gate 1** — fixed-priority source implementation.
-3. **Gate 2** — fresh GNU build validation.
-4. **Gate 3** — hardware priority + full retained C3.7 regression.
-5. **Gate 4** — physical OLED conditional N/A, otherwise manual acceptance.
-6. **Gate 5** — documentation/evidence finalization.
-7. **Gate 6** — local acceptance commit.
-8. **Gate 7** — ordinary non-force fast-forward push.
-
-No gate combines source edit, build, flash, commit or push.
-
 ## 15. Non-goals
 
 Explicitly out of scope:

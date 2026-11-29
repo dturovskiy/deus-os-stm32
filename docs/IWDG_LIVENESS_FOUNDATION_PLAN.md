@@ -243,17 +243,6 @@ C4.0 does not add:
 - preemptive normal production;
 - HAL, Arduino or FreeRTOS.
 
-## 13. Gate sequence
-
-1. Gate 0 — planning/docs synchronization.
-2. Gate 1 — IWDG driver + kernel production integration.
-3. Gate 2 — fresh GNU build validation.
-4. Gate 3 — real hardware acceptance including deliberate watchdog reset.
-5. Gate 4 — physical OLED conditional N/A if unchanged-source policy passes.
-6. Gate 5 — docs/evidence finalization.
-7. Gate 6 — local acceptance commit.
-8. Gate 7 — ordinary non-force publication.
-
 ## 14. Acceptance record — 2026-09-15
 
 C4.0 acceptance record — Gates 0–7 accepted and published on 2026-09-15

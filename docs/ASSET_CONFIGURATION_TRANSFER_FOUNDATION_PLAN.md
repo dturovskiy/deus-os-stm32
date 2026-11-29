@@ -23,7 +23,7 @@ Canonical predecessors:
 - `docs/CURRENT_STATE.md`;
 - `docs/ARCHITECTURE.md`;
 - `docs/ROADMAP.md`;
-- `docs/FOUNDATION_ARCHITECTURE_GAP_REVIEW.md`;
+- `docs/ARCHITECTURE.md`;
 - `docs/OS_APPLICATION_AND_UI_MODEL_PLAN.md`;
 - `docs/OLED_UI_LAYOUT_PLAN.md`;
 - `docs/OLED_UI_LAYOUT_CONFIG_V1_CONSUMER.md`;
@@ -247,22 +247,9 @@ For each point, post-reset state must be deterministic and valid.
 
 Physical power removal is useful as final proof but must not replace deterministic reset/fault injection for systematic coverage.
 
-## 12. Recovery prerequisite — Gate 0 contract frozen
+## 12. Recovery prerequisite
 
-The exact recovery bundle and ST-LINK restoration procedure are frozen in `docs/ASSET_CONFIGURATION_STLINK_RECOVERY_V1.md`.
-
-Before destructive self-programming acceptance, Gate 1/2 must materialize that contract as a fresh candidate-bound recovery bundle and versioned scripts. The contract requires:
-
-- fresh repo-owned Gate-2 build identity;
-- exact 54-KiB application-region recovery image;
-- PRESERVE_PERSISTENCE and CLEAN_STATE modes;
-- full 64-KiB pre/post readback evidence;
-- explicit page erase only, never mass erase;
-- non-incremental programming with immediate verify;
-- independent final byte-range/full-image verification;
-- primitive-first proof of CubeProgrammer recovery operations.
-
-Ignored stale `build/` contents are not an authoritative recovery source.
+Recovery for the current relocated application must respect the [current Flash ownership map](FLASH_OWNERSHIP_LAYOUT_DECISION.md) and [firmware update contract](FIRMWARE_UPDATE_BOOTLOADER_PROTOCOL_V1.md). The former standalone 54-KiB Asset recovery image at 0x08000000 is historical and must not be applied to this bootloader layout. Preserve authenticated version floors, explicit page ownership, independent readback and persistence isolation.
 
 ## 13. Build reproducibility prerequisite — accepted
 
@@ -307,57 +294,9 @@ Bit 5 may become advertised only after the complete implementation boundary pass
 
 Advertising a placeholder, partial implementation or host-only implementation is forbidden.
 
-## 17. Gate 1 bounded source boundary
+## 17. Product module ownership
 
-Gate 0 authorizes only the implementation surface required by the six frozen contracts and `OLED_UI_LAYOUT_CONFIG_V1`.
-
-### Target — existing integration points that may change
-
-- `include/kernel/binary_frame.h` — additive frame-type constants only; parser envelope/version/max-payload semantics remain v1;
-- `include/kernel/binary_rpc.h` / `src/kernel/binary_rpc.c` — only the narrow carrier-specific HELLO capability input needed to keep CDC at `0x3F` and management IF2 at `0x7F`;
-- `include/kernel/usb_management.h` / `src/kernel/usb_management.c` — dispatch management IF2 frames between existing HELLO/RPC ownership and the new Asset transfer owner;
-- `include/kernel/oled_ui_layout.h` / `src/kernel/oled_ui_layout.c` — bounded active-console-clip selection/validation while retaining the frozen status rectangle;
-- `src/kernel.c` — composition-root wiring, boot-time persistent selection/activation, existing task0 ownership and acceptance-only SWD fault selector placement;
-- `linker/stm32f103c8.ld` — origin remains `0x08000000`; Flash LENGTH becomes `54K` with overlap assertions;
-- `scripts/build_firmware.ps1` — exact new source list, linker/resource checks and candidate build identity;
-- new versioned recovery scripts under `scripts/` implementing `ASSET_CONFIGURATION_STLINK_RECOVERY_V1`.
-
-### Target — new modules permitted
-
-Gate 1 may add narrowly owned modules under existing repository layers for:
-
-- STM32F1 internal-Flash page/halfword primitives;
-- Asset transfer/session state;
-- A/B persistence record validation/selection/programming;
-- OLED v1 payload serialization/consumer adaptation.
-
-New modules must remain allocation-free, bounded and single-purpose. Their public interfaces must not become a generic storage/filesystem API.
-
-### Host — permitted implementation surface
-
-- `host/src/DeusOs.Control.Core/` for frame constants, Asset request/response codecs, CRC-32, transfer/session client logic and models;
-- `host/tests/DeusOs.Control.Core.Tests/` for exact protocol/state/retry/capability tests;
-- `host/src/DeusOs.Control.Cli/Program.cs` only for a bounded Asset/Configuration command surface that remains capability-gated for normal product use;
-- candidate acceptance harness code may call Core directly to exercise pre-publication management-IF2 bit 6 while system capability bit 5 is intentionally still off.
-
-No transport-adapter change is expected: Windows WinUSB and Linux libusb already provide the accepted byte transport to IF2.
-
-### Gate 1 guards / forbidden source expansion
-
-Gate 1 does **not** authorize changes to:
-
-- `src/startup.s` or application origin/VTOR semantics;
-- scheduler core/API, task count, task stack capacities or SVC/PendSV semantics;
-- USB descriptors, VID/PID, interface/endpoint allocation or PMA ownership;
-- Windows WinUSB or Linux libusb transport implementations unless an independently proven transport defect is discovered and the boundary is explicitly reopened;
-- Avalonia Desktop/Web presentation;
-- UART/CDC text command semantics;
-- command-service registry/RPC method count merely to tunnel Asset bytes;
-- bootloader/firmware-update/network/security implementation;
-- option bytes, RDP or WRP policy;
-- heap/filesystem/generic block-device/package-manager infrastructure.
-
-`SYSTEM_IDENTITY_CAP_ASSET_CONFIGURATION_TRANSFER` remains off during Gate 1–5 candidate acceptance. Its final activation is a Gate-6 documentation/product-publication decision only after implementation/hardware/fault acceptance passes.
+The transfer owner, Flash primitive, A/B persistence and OLED layout consumer are bounded, allocation-free modules with explicit interfaces; the composition root connects them to the active Management carrier. Host protocol/state tests exercise correlation, retries and capability checks. Do not expose a generic filesystem or bypass product Flash ownership. See the current Flash map and protocol contracts.
 
 ## 18. Non-goals
 

@@ -444,21 +444,6 @@ Add timed-blocking acceptance:
 - no double wake / duplicate timed result;
 - no fatal/return marker.
 
-## 15. Gate order
-
-C3.7 gate order is fixed:
-
-1. **Gate 0** — planning/docs synchronization.
-2. **Gate 1** — timed-blocking source implementation.
-3. **Gate 2** — fresh GNU build validation.
-4. **Gate 3** — real hardware timed-blocking + full scheduler regression.
-5. **Gate 4** — manual physical frozen OLED acceptance.
-6. **Gate 5** — final documentation/evidence synchronization.
-7. **Gate 6** — local acceptance commit.
-8. **Gate 7** — non-force fast-forward push.
-
-No gate may combine build, flash, commit and push.
-
 ## 16. Non-goals
 
 Explicitly out of scope:
