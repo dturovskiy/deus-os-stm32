@@ -87,9 +87,25 @@ jobs:
               exit 1
             fi
           done
-          for suffix in .dpapi .pkg; do
-            git -C .. check-ignore --quiet --no-index "untracked-secret-fixture$suffix"
+          # Exercise the real ignore rules, not just the extension regex.
+          for fixture in build/test.elf scratch/test.HEX scratch/test.o scratch/test.su scratch/test.ci scratch/test.dll scratch/test.PDB scratch/test.a scratch/test.so.1 scratch/test.dmp scratch/history.bundle scratch/history.ZIP scratch/test.pkg scratch/test.DPAPI scratch/.env scratch/id_ed25519 scratch/credentials.json Bundle/sample.txt Evidence/sample.txt ProtectedRecovery/sample.txt Coordination/sample.md scripts/bench/test.ps1 scripts/test.py scripts/operator_failpath_test.sh docs/TEST_ACCEPTANCE_PLAN.md host/example/bin/generated.txt nodes/esp8266/firmware/sdkconfig; do
+            git -C .. check-ignore --quiet --no-index "$fixture" || { echo "IGNORE_FIXTURE_NOT_BLOCKED=$fixture" >&2; exit 1; }
           done
+          for fixture in .gitignore .github/workflows/ci.yml src/kernel.c src/startup.s include/deus_node_link.h shared/node_link/src/deus_node_link.c linker/stm32f103c8.ld docs/CURRENT_STATE.md scripts/build_firmware.ps1 scripts/create_firmware_update_package.ps1 host/global.json host/src/DeusOs.Control.Transport.Linux/packages.lock.json nodes/esp8266/firmware/wifi_lab/sdkconfig.binary_uart_ram_sta.defaults scratch/.env.example; do
+            if git -C .. check-ignore --quiet --no-index "$fixture"; then
+              echo "PRODUCT_SOURCE_INCORRECTLY_IGNORED=$fixture" >&2
+              exit 1
+            fi
+          done
+          # Reject tracked paths that match any ignore rule, including force-added
+          # files. The independent denylist below remains defense in depth.
+          git -C .. ls-files --cached --ignored --exclude-standard -z > "$RUNNER_TEMP/deus-tracked-ignored.nul"
+          if [[ -s "$RUNNER_TEMP/deus-tracked-ignored.nul" ]]; then
+            echo 'TRACKED_IGNORED_PATHS_PRESENT' >&2
+            tr '\\0' '\\n' < "$RUNNER_TEMP/deus-tracked-ignored.nul" >&2
+            exit 1
+          fi
+          echo 'GITIGNORE_POLICY_FIXTURES=PASS'
           git -C .. ls-files -z > "$RUNNER_TEMP/deus-tracked-paths.nul"
           count=0
           found_workflow=0

@@ -1,13 +1,27 @@
 # Firmware build products / intermediates
+# Explicit case pairs cover Windows-generated uppercase extensions on Linux too.
 build/
-*.o
-*.obj
-*.d
-*.elf
-*.bin
-*.hex
-*.map
-*.lst
+*.[oO]
+*.[oO][bB][jJ]
+*.[dD]
+*.[eE][lL][fF]
+*.[bB][iI][nN]
+*.[hH][eE][xX]
+*.[mM][aA][pP]
+*.[lL][sS][tT]
+# Compiler diagnostics, archives, native libraries and debug outputs
+*.[sS][uU]
+*.[cC][iI]
+*.[aA]
+*.[lL][iI][bB]
+*.[dD][lL][lL]
+*.[eE][xX][eE]
+*.[pP][dD][bB]
+*.[sS][oO]
+*.[sS][oO].*
+*.[dD][yY][lL][iI][bB]
+*.[dD][mM][pP]
+*.[oO][uU][tT]
 
 # Local logs / archives / evidence outputs
 # Defense in depth: these are mandatory workspace SIBLINGS of OS, never directories in Git.
@@ -23,19 +37,23 @@ build/
 /Wheelhouse/
 /private_docs_archive/
 /Archive/
-*.log
-*.zip
-*.7z
-*.tar
-*.gz
-*.sshsig
+*.[lL][oO][gG]
+*.[zZ][iI][pP]
+*.7[zZ]
+*.[tT][aA][rR]
+*.[gG][zZ]
+*.[sS][sS][hH][sS][iI][gG]
+*.[bB][uU][nN][dD][lL][eE]
+*.[tT][gG][zZ]
+*.[rR][aA][rR]
+*.[xX][zZ]
+*.[bB][zZ]2
 
 # ESP8266 SDK local configuration and generated outputs (source is in OS/nodes/).
 /nodes/**/build/
 /nodes/**/sdkconfig
 /nodes/**/sdkconfig.old
 /nodes/**/managed_components/
-/nodes/**/*.a
 
 # Host .NET generated artifacts
 # Local SDK first-use sentinel/cache; never a source dependency.
@@ -46,27 +64,23 @@ host/**/TestResults/
 host/**/.vs/
 host/**/artifacts/
 host/**/coverage/
-# Ignore pre-existing generated output from the old, removed Gate3 operator tree.
-# No bin/obj artifacts from this path are tracked or part of Tools source custody.
-scripts/gate3_operator/source_candidate_v2/bin/
-scripts/gate3_operator/source_candidate_v2/obj/
-*.trx
-*.coverage
-*.coveragexml
-*.nupkg
-*.snupkg
+*.[tT][rR][xX]
+*.[cC][oO][vV][eE][rR][aA][gG][eE]
+*.[cC][oO][vV][eE][rR][aA][gG][eE][xX][mM][lL]
+*.[nN][uU][pP][kK][gG]
+*.[sS][nN][uU][pP][kK][gG]
 
 # Local secrets / credentials
 .env
 .env.*
 !.env.example
 !.env.sample
-*.pem
-*.key
-*.pfx
-*.p12
-*.dpapi
-*.pkg
+*.[pP][eE][mM]
+*.[kK][eE][yY]
+*.[pP][fF][xX]
+*.[pP]12
+*.[dD][pP][aA][pP][iI]
+*.[pP][kK][gG]
 id_rsa
 id_ed25519
 id_ecdsa
@@ -110,6 +124,7 @@ __pycache__/
 /scripts/gate3_operator/
 /scripts/gate4_entry/
 /scripts/operator_bundle_guard/
+*operator_failpath*.sh
 
 # Historical exact-input owner operators (private custody).
 /scripts/normal10_swd_readonly_backup.ps1
