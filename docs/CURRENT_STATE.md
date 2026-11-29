@@ -1,6 +1,6 @@
 # Deus OS — Current Project State
 
-Updated: 2026-11-29. This document owns current product status; [ROADMAP.md](ROADMAP.md) owns forward sequencing.
+Updated: 2026-11-30. This document owns current product status; [ROADMAP.md](ROADMAP.md) owns forward sequencing.
 
 ## Product boundary
 
@@ -21,12 +21,13 @@ STM32F103 is the authoritative OS/control plane. The normal image retains the st
 | STM32 renewal candidate | ARM GCC14: 53,156 / 53,248 B Flash; 9,276 / 11,264 B SRAM; task0 1,148 / 1,536 B, task1 76 / 512 B, MSP 1,304 / 1,984 B conservative bounds | Native Windows target build/signing and physical validation pending |
 | Read-only Dashboard core | 12,294 native checks PASS | ESP-observed telemetry only |
 | Bounded HTTPS state machine | 574 mock-backend checks; 55 real TLS MemoryBIO checks PASS | Host qualification |
-| ESP SDK mbedTLS backend | SDK3.4 / mbedTLS2.16.5; 12 real TLS loopback cases under ASan/UBSan PASS; three exact Xtensa objects compile | No full target link, target heap/stack or physical LAN listener proof |
+| ESP SDK mbedTLS backend | SDK3.4 / mbedTLS2.16.5; 12 real TLS loopback cases under ASan/UBSan PASS; exact Xtensa objects compile | No full target link, target heap/stack or physical LAN listener proof |
+| Ephemeral TLS identity | P-256 self-signed leaf, IP SAN, SHA-256 fingerprint, private DER consumption; OpenSSL certificate verification and 12 real TLS loopback cases under ASan/UBSan PASS; Xtensa object 1,884 B text, 224 B generation frame, 24/24 SDK symbols present | Caller must supply qualified entropy and trusted UTC; no trust enrollment, credential delivery or target runtime proof |
 
-The Dashboard is GET-only, requires a completed TLS1.2 session and independent authentication, binds to the STA address, allows one client and closes on lease/session change. Certificate identity and credential admission are separate pending work. The selected native suite is ECDHE-ECDSA with AES128-GCM-SHA256; the old SDK requires security/patch and resource review before wider deployment.
+The Dashboard is GET-only, requires a completed TLS1.2 session and independent authentication, binds to the STA address, allows one client and closes on lease/session change. Certificate generation and lease/time-bound preparation are implemented offline. Trusted clock/entropy admission, certificate trust delivery, independent credential delivery and expiry-driven listener shutdown remain pending. The selected native suite is ECDHE-ECDSA with AES128-GCM-SHA256; the old SDK requires security/patch and resource review before wider deployment.
 
 ## Next boundary
 
-Integrate the authenticated per-boot identity and credential path with the single ESP network owner, implement bounded STM32 telemetry, then qualify complete target images, stack/heap/watchdog behavior, update/recovery and the physical LAN Dashboard. Preserve the existing connected baseline until a separately authorized update. No unauthenticated or arbitrary remote command execution.
+Complete authenticated per-boot activation, trusted UTC/entropy, certificate trust and independent credential admission; integrate with the single ESP network owner, including stop/wipe on lease or expiry. Implement bounded STM32 telemetry, then qualify complete target images, stack/heap/watchdog behavior, update/recovery and the physical LAN Dashboard. Preserve the existing connected baseline until a separately authorized update. No unauthenticated or arbitrary remote command execution.
 
 Original run evidence, protected packages, private workstation configuration and operator-specific chronology are not part of the public product source. See [development and validation guidance](DEVELOPMENT.md) for the boundary.
