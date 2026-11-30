@@ -3,6 +3,14 @@
  */
 #include "wifi_node_extension_v0.h"
 #include <string.h>
+#if defined(DEUS_NODE_SERVICE_WORD_V0_ENABLE) && defined(DEUS_WIFI_DASHBOARD_V1_ENABLE)
+/* One bounded validator shared by STM32 command/codec and ESP dispatcher. */
+__attribute__((noinline)) int deus_service_word_valid(uint8_t service,uint8_t selector,uint32_t word)
+{
+    if(service==DEUS_SVC_DASHBOARD)return deus_dashboard_service_word_valid(selector,word);
+    return service==DEUS_SVC_SETUP&&selector<=DEUS_SVC_SETUP_LAST&&(selector<8u||!word);
+}
+#endif
 
 static void wr32(uint8_t *p, uint32_t v)
 {
@@ -18,6 +26,12 @@ static uint32_t rd32(const uint8_t *p)
 }
 static int command_known(uint8_t command)
 {
+#ifdef DEUS_NODE_SERVICE_WORD_V0_ENABLE
+    if(command==DEUS_SVC_WORD_OP)return 1;
+#endif
+#if defined(DEUS_WIFI_WEB_PAIR_V0_ENABLE) && !defined(DEUS_NODE_SERVICE_WORD_V0_ENABLE)
+    if(DEUS_WIFI_WEB_OPCODE(command))return 1;
+#endif
 #ifdef DEUS_WIFI_STA_OPEN_V1_ENABLE
     return command>=DEUS_WIFI_CMD_CAPS &&
            command<=DEUS_WIFI_CMD_STA_DISCONNECT;
@@ -30,6 +44,17 @@ static int request_valid(const dnl_frame_t *r)
 {
     if (r==0 || r->session_id==0u || r->sequence==0u ||
         !command_known(r->type)) return 0;
+#ifdef DEUS_NODE_SERVICE_WORD_V0_ENABLE
+    if(r->type==DEUS_SVC_WORD_OP)
+        return r->payload_length==DEUS_SVC_WORD_BYTES&&deus_service_word_valid(r->payload[5],r->payload[4],rd32(r->payload));
+#endif
+#if defined(DEUS_WIFI_WEB_PAIR_V0_ENABLE) && !defined(DEUS_NODE_SERVICE_WORD_V0_ENABLE)
+    if(DEUS_WIFI_WEB_OPCODE(r->type)){
+        if(r->type==DEUS_WIFI_CMD_WEB_PUT)return r->payload_length==5u&&r->payload[4]<8u;
+        if(r->type==DEUS_WIFI_CMD_WEB_GET)return r->payload_length==1u&&r->payload[0]<8u;
+        return r->payload_length==0u;
+    }
+#endif
 #ifdef DEUS_WIFI_STA_OPEN_V1_ENABLE
     if (r->type==DEUS_WIFI_CMD_STA_OPEN_JOIN)
         return r->payload_length==5u &&
@@ -89,34 +114,48 @@ int deus_wifi_ext_make_request_v0(uint8_t command,uint16_t sequence,
     if (out==0) return DEUS_WIFI_EXT_BAD_ARGUMENT;
     if (!command_known(command) || sequence==0u || session_id==0u)
         return DEUS_WIFI_EXT_BAD_MESSAGE;
-    if (command==DEUS_WIFI_CMD_SCAN_AP_PAGE) {
-        if (generation==0u || index>=DEUS_WIFI_EXT_MAX_APS ||
-            offset>DEUS_WIFI_EXT_MAX_SSID)
+#ifdef DEUS_NODE_SERVICE_WORD_V0_ENABLE
+    if(command==DEUS_SVC_WORD_OP){
+        if(!deus_service_word_valid(offset,index,generation))
+            return DEUS_WIFI_EXT_BAD_MESSAGE;
+    }else
+#endif
+#if defined(DEUS_WIFI_WEB_PAIR_V0_ENABLE) && !defined(DEUS_NODE_SERVICE_WORD_V0_ENABLE)
+    if(DEUS_WIFI_WEB_OPCODE(command)){
+        if(offset||((command==DEUS_WIFI_CMD_WEB_PUT||command==DEUS_WIFI_CMD_WEB_GET)?
+           (index>=8u||(command==DEUS_WIFI_CMD_WEB_GET&&generation)):(generation||index)))
+            return DEUS_WIFI_EXT_BAD_MESSAGE;
+    }else
+#endif
+    if(command==DEUS_WIFI_CMD_SCAN_AP_PAGE){
+        if(!generation||index>=DEUS_WIFI_EXT_MAX_APS||offset>DEUS_WIFI_EXT_MAX_SSID)
             return DEUS_WIFI_EXT_BAD_MESSAGE;
 #ifdef DEUS_WIFI_STA_OPEN_V1_ENABLE
-    } else if (command==DEUS_WIFI_CMD_STA_OPEN_JOIN) {
-        if (generation==0u || index>=DEUS_WIFI_EXT_MAX_APS ||
-            offset!=0u)return DEUS_WIFI_EXT_BAD_MESSAGE;
+    }else if(command==DEUS_WIFI_CMD_STA_OPEN_JOIN){
+        if(!generation||index>=DEUS_WIFI_EXT_MAX_APS||offset)
+            return DEUS_WIFI_EXT_BAD_MESSAGE;
 #endif
-    } else if (generation!=0u || index!=0u || offset!=0u) {
-        return DEUS_WIFI_EXT_BAD_MESSAGE;
-    }
+    }else if(generation||index||offset)return DEUS_WIFI_EXT_BAD_MESSAGE;
     memset(&next,0,sizeof(next));
-    next.type=command;
-    next.sequence=sequence;
-    next.session_id=session_id;
-    if (command==DEUS_WIFI_CMD_SCAN_AP_PAGE) {
-        next.payload_length=6u;
-        wr32(next.payload,generation);
-        next.payload[4]=index;
-        next.payload[5]=offset;
-#ifdef DEUS_WIFI_STA_OPEN_V1_ENABLE
-    } else if (command==DEUS_WIFI_CMD_STA_OPEN_JOIN) {
-        next.payload_length=5u;
-        wr32(next.payload,generation);
-        next.payload[4]=index;
+    next.type=command;next.sequence=sequence;next.session_id=session_id;
+#ifdef DEUS_NODE_SERVICE_WORD_V0_ENABLE
+    if(command==DEUS_SVC_WORD_OP){wr32(next.payload,generation);next.payload[4]=index;next.payload[5]=offset;next.payload_length=DEUS_SVC_WORD_BYTES;}else
 #endif
+    if(command==DEUS_WIFI_CMD_SCAN_AP_PAGE
+#ifdef DEUS_WIFI_STA_OPEN_V1_ENABLE
+       ||command==DEUS_WIFI_CMD_STA_OPEN_JOIN
+#endif
+#if defined(DEUS_WIFI_WEB_PAIR_V0_ENABLE) && !defined(DEUS_NODE_SERVICE_WORD_V0_ENABLE)
+       ||command==DEUS_WIFI_CMD_WEB_PUT
+#endif
+    ){
+        wr32(next.payload,generation);next.payload[4]=index;
+        next.payload_length=5u;
+        if(command==DEUS_WIFI_CMD_SCAN_AP_PAGE){next.payload[5]=offset;next.payload_length=6u;}
     }
+#if defined(DEUS_WIFI_WEB_PAIR_V0_ENABLE) && !defined(DEUS_NODE_SERVICE_WORD_V0_ENABLE)
+    else if(command==DEUS_WIFI_CMD_WEB_GET){next.payload[0]=index;next.payload_length=1u;}
+#endif
     *out=next;
     return DEUS_WIFI_EXT_OK;
 }
@@ -127,6 +166,12 @@ int deus_wifi_ext_respond_snapshot_v0(const dnl_frame_t *request,
     uint8_t index,offset,length,page_length;
     if (request==0 || out==0)return DEUS_WIFI_EXT_BAD_ARGUMENT;
     if (!request_valid(request))return DEUS_WIFI_EXT_BAD_MESSAGE;
+#ifdef DEUS_NODE_SERVICE_WORD_V0_ENABLE
+    if(request->type==DEUS_SVC_WORD_OP)return DEUS_WIFI_EXT_ACTION_REQUIRED;
+#endif
+#if defined(DEUS_WIFI_WEB_PAIR_V0_ENABLE) && !defined(DEUS_NODE_SERVICE_WORD_V0_ENABLE)
+    if(DEUS_WIFI_WEB_OPCODE(request->type))return DEUS_WIFI_EXT_ACTION_REQUIRED;
+#endif
     if (request->type==DEUS_WIFI_CMD_SCAN_START
 #ifdef DEUS_WIFI_STA_OPEN_V1_ENABLE
         || request->type>=DEUS_WIFI_CMD_STA_OPEN_JOIN
@@ -242,6 +287,45 @@ int deus_wifi_ext_read_response_v0(const dnl_frame_t *request,
     }
     if (reply->type!=(uint8_t)(request->type|0x80u))
         return DEUS_WIFI_EXT_INCOMPATIBLE;
+#ifdef DEUS_NODE_SERVICE_WORD_V0_ENABLE
+    if(request->type==DEUS_SVC_WORD_OP){
+        const uint8_t *p=reply->payload;
+        if(reply->payload_length!=DEUS_SVC_REPLY_BYTES||
+           p[0]!=request->payload[5]||p[1]!=request->payload[4])
+            return DEUS_WIFI_EXT_INCOMPATIBLE;
+        next.major=p[0];next.ap_index=p[1];next.state=p[2];next.count=p[3];next.generation=rd32(p+4);
+        *out=next;return DEUS_WIFI_EXT_OK;
+    }
+#endif
+#if defined(DEUS_WIFI_WEB_PAIR_V0_ENABLE) && !defined(DEUS_NODE_SERVICE_WORD_V0_ENABLE)
+    if(DEUS_WIFI_WEB_OPCODE(request->type)){
+        const uint8_t op=request->type;
+        const uint8_t *p=reply->payload;
+        if(reply->payload_length!=DEUS_WIFI_WEB_REPLY_BYTES||p[0]!=DEUS_WIFI_WEB_VERSION||p[1]>7u||p[2]>8u)
+            return DEUS_WIFI_EXT_INCOMPATIBLE;
+        const uint8_t state=p[1],count=p[2],index=p[3];
+        const uint32_t value=rd32(p+4);
+        /* A state owns exactly one count domain. COLLECT=1..8,
+         * PREPARING/READY=8, all other states=0. */
+        if(state==1u){if(!count)return DEUS_WIFI_EXT_INCOMPATIBLE;}
+        else if(count!=((state==2u||state==3u)?8u:0u))
+            return DEUS_WIFI_EXT_INCOMPATIBLE;
+        if(op==DEUS_WIFI_CMD_WEB_PUT){
+            if(state!=1u||index!=request->payload[4]||count!=index+1u||value)
+                return DEUS_WIFI_EXT_INCOMPATIBLE;
+        }else if(op==DEUS_WIFI_CMD_WEB_GET){
+            if(state!=3u||index!=request->payload[0])return DEUS_WIFI_EXT_INCOMPATIBLE;
+        }else{
+            static const uint8_t expected[]={0u,2u,0u,4u,255u,6u};
+            const uint8_t target=expected[op-DEUS_WIFI_CMD_WEB_PUT];
+            if(index!=255u||(target!=255u&&state!=target)||
+               value!=(state==5u?UINT32_C(0x0104A8C0):0u))
+                return DEUS_WIFI_EXT_INCOMPATIBLE;
+        }
+        next.major=p[0];next.state=state;next.count=count;next.ap_index=index;next.generation=value;
+        *out=next;return DEUS_WIFI_EXT_OK;
+    }
+#endif
 #ifdef DEUS_WIFI_STA_OPEN_V1_ENABLE
     if (request->type>=DEUS_WIFI_CMD_STA_OPEN_JOIN) {
         uint8_t need=(uint8_t)(request->type==DEUS_WIFI_CMD_STA_STATUS?

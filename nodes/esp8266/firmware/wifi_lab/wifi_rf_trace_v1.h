@@ -21,7 +21,20 @@ static inline uint32_t deus_rf_trace_check(uint32_t step,uint32_t heap,uint32_t 
 static inline int deus_rf_trace_valid(const deus_wifi_rf_trace_v1_t *r)
 {
     return r && r->magic==DEUS_RF_TRACE_MAGIC &&
-           r->step>=DEUS_RF_TCPIP && r->step<=DEUS_RF_SCAN_ACCEPTED &&
+           r->step>=DEUS_RF_TCPIP &&
+#if defined(DEUS_WIFI_WEB_LIVE_STA_V5_ENABLE)
+           r->step<=73u &&
+#elif defined(DEUS_WIFI_WEB_EVENT_BARRIER_V4_ENABLE)
+           r->step<=67u &&
+#elif defined(DEUS_WIFI_SERVICE_V3_ENABLE)
+           r->step<=58u &&
+#elif defined(DEUS_WIFI_WEB_PAIR_V0_ENABLE)
+           r->step<=35u &&
+#elif defined(DEUS_WIFI_WEB_V0_ENABLE)
+           r->step<=29u &&
+#else
+           r->step<=DEUS_RF_SCAN_ACCEPTED &&
+#endif
            r->check==deus_rf_trace_check(r->step,r->heap_bytes,r->stack_bytes);
 }
 static inline uint32_t deus_rf_trace_status(uint32_t reason,const deus_wifi_rf_trace_v1_t *r)

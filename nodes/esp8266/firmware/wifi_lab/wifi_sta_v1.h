@@ -47,6 +47,10 @@ void deus_wifi_sta_v1_poll(uint32_t now_ms);
 void deus_wifi_sta_v1_on_event(const void *sdk_event);
 void deus_wifi_sta_v1_snapshot(deus_wifi_sta_snapshot_v1_t *out);
 int deus_wifi_sta_v1_busy(void);
+#ifdef DEUS_WIFI_WEB_PROVISION_V1_ENABLE
+/* Owner-only fail-closed status. Does not repeat SDK cleanup or RF actions. */
+void deus_wifi_sta_v1_provision_fail(void);
+#endif
 #ifdef __cplusplus
 }
 #endif

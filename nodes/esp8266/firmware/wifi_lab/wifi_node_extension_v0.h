@@ -46,6 +46,38 @@ enum {
     DEUS_WIFI_REPLY_STA_DISCONNECT=0x8B
 };
 #endif
+/* Fixed typed service-word transport, no arbitrary frame relay.
+ * Service 1 = BENCH setup pairing; selectors 0..7 PUT public word,
+ * 8..15 GET public word, 16 PREPARE,17 START,18 STATUS,19 STOP.
+ * Six request bytes: word LE32, selector, service. Eight reply bytes:
+ * service, selector, service-owned status/count, public value LE32.
+ * STM32 validates envelope and admission; service/Host validate semantics.
+ * No secret words or additional services without explicit admission. */
+#ifdef DEUS_NODE_SERVICE_WORD_V0_ENABLE
+#define DEUS_SVC_WORD_OP 0x12u
+#define DEUS_SVC_SETUP 1u
+#define DEUS_SVC_SETUP_LAST 19u
+#define DEUS_SVC_WORD_BYTES 6u
+#define DEUS_SVC_REPLY_BYTES 8u
+#ifdef DEUS_WIFI_DASHBOARD_V1_ENABLE
+#include "dashboard_service_word_v1.h"
+int deus_service_word_valid(uint8_t service,uint8_t selector,uint32_t word);
+#else
+static inline int deus_service_word_valid(uint8_t service,uint8_t selector,uint32_t word)
+{
+    return service==DEUS_SVC_SETUP&&selector<=DEUS_SVC_SETUP_LAST&&(selector<8u||!word);
+}
+#endif
+#endif
+/* Public-only ephemeral setup pairing. Legacy scan/STA ABI unchanged. */
+#ifdef DEUS_WIFI_WEB_PAIR_V0_ENABLE
+#define DEUS_WIFI_WEB_VERSION 1u
+#define DEUS_WIFI_WEB_REPLY_BYTES 8u
+enum { DEUS_WIFI_CMD_WEB_PUT=0x0C, DEUS_WIFI_CMD_WEB_PREPARE=0x0D,
+ DEUS_WIFI_CMD_WEB_GET=0x0E, DEUS_WIFI_CMD_WEB_START=0x0F,
+ DEUS_WIFI_CMD_WEB_STATUS=0x10, DEUS_WIFI_CMD_WEB_STOP=0x11 };
+#define DEUS_WIFI_WEB_OPCODE(op) ((op)>=DEUS_WIFI_CMD_WEB_PUT && (op)<=DEUS_WIFI_CMD_WEB_STOP)
+#endif
 enum {
     DEUS_WIFI_EXT_OK=0,
     DEUS_WIFI_EXT_BAD_ARGUMENT=1,

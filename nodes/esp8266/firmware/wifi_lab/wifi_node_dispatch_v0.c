@@ -1,9 +1,20 @@
 /* Pure bounded wrapper: preserve frozen DNL worker state and wire rules. */
 #include "wifi_node_dispatch_v0.h"
+#ifdef DEUS_WIFI_SERVICE_V3_ENABLE
+#include "wifi_node_async_v3.h"
+#ifndef DEUS_NODE_SERVICE_WORD_V0_ENABLE
+#error "V3 requires Service Word"
+#endif
+#endif
 #include <string.h>
 
 static int is_wifi(uint8_t type)
 {
+#ifdef DEUS_NODE_SERVICE_WORD_V0_ENABLE
+    if(type==DEUS_SVC_WORD_OP)return 1;
+#elif defined(DEUS_WIFI_WEB_PAIR_V0_ENABLE)
+    if(DEUS_WIFI_WEB_OPCODE(type))return 1;
+#endif
 #ifdef DEUS_WIFI_STA_OPEN_V1_ENABLE
     return type>=DEUS_WIFI_CMD_CAPS &&
            type<=DEUS_WIFI_CMD_STA_DISCONNECT;
@@ -82,6 +93,14 @@ int deus_wifi_node_dispatch_v0_process(deus_wifi_node_dispatch_v0_t *rt,
     size_t emitted=0u;
     uint16_t last_sequence;
     int rc;
+#ifdef DEUS_WIFI_SERVICE_V3_ENABLE
+    int action;
+#define ACTION(expr) (action=(expr))
+#define DEFER_ACTION() do { if(action<0)return DEUS_WIFI_DEFERRED; } while(0)
+#else
+#define ACTION(expr) (expr)
+#define DEFER_ACTION() ((void)0)
+#endif
 
     if (!rt || !raw || !out || !out_length)
         return DNL_BAD_ARGUMENT;
@@ -100,6 +119,9 @@ int deus_wifi_node_dispatch_v0_process(deus_wifi_node_dispatch_v0_t *rt,
         if (rc==DNL_OK && *out_length &&
             worker->session_id!=previous) {
             rt->owned_generation=0u;
+#ifdef DEUS_WIFI_WEB_PAIR_V0_ENABLE
+            if(rt->ops.web_session_changed)rt->ops.web_session_changed(rt->ops.context);
+#endif
 #ifdef DEUS_NODE_RAM_V0_ENABLE
             deus_node_ram_v0_clear(&rt->ram);
 #endif
@@ -158,6 +180,69 @@ int deus_wifi_node_dispatch_v0_process(deus_wifi_node_dispatch_v0_t *rt,
         deus_node_ram_v0_execute(&rt->ram,&request,&response);
     } else
 #endif
+#ifdef DEUS_NODE_SERVICE_WORD_V0_ENABLE
+    if(request.type==DEUS_SVC_WORD_OP){
+        uint8_t selector=0u,op=0u,i=255u,state=0u,words=0u;
+        uint32_t word=0u,value=0u;
+        if(request.payload_length!=DEUS_SVC_WORD_BYTES||
+           !deus_service_word_valid(request.payload[5],request.payload[4],r32(request.payload)))
+            reply_error(&request,DNL_ERR_BAD_PAYLOAD,&response);
+        else {
+            selector=request.payload[4];word=r32(request.payload);
+            #ifdef DEUS_WIFI_DASHBOARD_V1_ENABLE
+            if(request.payload[5]==DEUS_SVC_DASHBOARD){op=DEUS_WIFI_DASH_WORKER_OP;i=selector;}else
+            #endif
+            if(selector<8u){op=DEUS_WIFI_CMD_WEB_PUT;i=selector;}
+            else if(selector<16u){op=DEUS_WIFI_CMD_WEB_GET;i=(uint8_t)(selector-8u);}
+            else {
+                static const uint8_t method[]={DEUS_WIFI_CMD_WEB_PREPARE,DEUS_WIFI_CMD_WEB_START,
+                    DEUS_WIFI_CMD_WEB_STATUS,DEUS_WIFI_CMD_WEB_STOP};
+                op=method[selector-16u];
+            }
+            if(!rt->ops.web_request||!rt->ops.web_session_changed)
+                reply_error(&request,DNL_ERR_UNSUPPORTED,&response);
+            else if(ACTION(rt->ops.web_request(rt->ops.context,op,i,word,now_ms,&state,&words,&value))<=0){
+                DEFER_ACTION();reply_error(&request,DNL_ERR_NOT_READY,&response);
+            }else {
+                memset(&response,0,sizeof response);response.type=(uint8_t)(DEUS_SVC_WORD_OP|0x80u);
+                response.session_id=request.session_id;response.sequence=request.sequence;
+                response.payload_length=DEUS_SVC_REPLY_BYTES;
+                response.payload[0]=request.payload[5];response.payload[1]=selector;
+                response.payload[2]=state;response.payload[3]=words;
+                response.payload[4]=(uint8_t)value;response.payload[5]=(uint8_t)(value>>8);
+                response.payload[6]=(uint8_t)(value>>16);response.payload[7]=(uint8_t)(value>>24);
+            }
+        }
+    }else
+#elif defined(DEUS_WIFI_WEB_PAIR_V0_ENABLE)
+    if(DEUS_WIFI_WEB_OPCODE(request.type)){
+        uint8_t i=255u,state=0u,words=0u;
+        uint32_t word=0u,value=0u;
+        const uint8_t op=request.type;
+        int valid=0;
+        if(op==DEUS_WIFI_CMD_WEB_PUT){
+            if(request.payload_length==5u&&request.payload[4]<8u){
+                i=request.payload[4];word=r32(request.payload);valid=1;
+            }
+        }else if(op==DEUS_WIFI_CMD_WEB_GET){
+            if(request.payload_length==1u&&request.payload[0]<8u){i=request.payload[0];valid=1;}
+        }else valid=request.payload_length==0u;
+        if(!valid)reply_error(&request,DNL_ERR_BAD_PAYLOAD,&response);
+        else if(!rt->ops.web_request||!rt->ops.web_session_changed)
+            reply_error(&request,DNL_ERR_UNSUPPORTED,&response);
+        else if(!rt->ops.web_request(rt->ops.context,op,i,word,now_ms,&state,&words,&value))
+            reply_error(&request,DNL_ERR_NOT_READY,&response);
+        else{
+            memset(&response,0,sizeof(response));response.type=(uint8_t)(op|0x80u);
+            response.session_id=request.session_id;response.sequence=request.sequence;
+            response.payload_length=DEUS_WIFI_WEB_REPLY_BYTES;
+            response.payload[0]=DEUS_WIFI_WEB_VERSION;response.payload[1]=state;
+            response.payload[2]=words;response.payload[3]=i;
+            response.payload[4]=(uint8_t)value;response.payload[5]=(uint8_t)(value>>8);
+            response.payload[6]=(uint8_t)(value>>16);response.payload[7]=(uint8_t)(value>>24);
+        }
+    }else
+#endif
     if (request.type==DEUS_WIFI_CMD_SCAN_START) {
         if (request.payload_length!=0u) {
             reply_error(&request,DNL_ERR_BAD_PAYLOAD,&response);
@@ -165,7 +250,8 @@ int deus_wifi_node_dispatch_v0_process(deus_wifi_node_dispatch_v0_t *rt,
             rt->ops.snapshot(rt->ops.context,&snapshot);
             if (snapshot.state==DEUS_WIFI_SCANNING) {
                 reply_error(&request,DNL_ERR_BUSY,&response);
-            } else if (!rt->ops.start_scan(rt->ops.context,now_ms)) {
+            } else if (ACTION(rt->ops.start_scan(rt->ops.context,now_ms))<=0) {
+                DEFER_ACTION();
                 /* No auto-retries: an unsuccessful scan start consumes
                  * this sequence and its same-seq retries return cached
                  * errors rather than issuing a second radio command.
@@ -190,9 +276,10 @@ int deus_wifi_node_dispatch_v0_process(deus_wifi_node_dispatch_v0_t *rt,
         } else if (rt->owned_generation==0u ||
                    r32(request.payload)!=rt->owned_generation) {
             reply_error(&request,DNL_ERR_NOT_READY,&response);
-        } else if (!rt->ops.open_join(rt->ops.context,
+        } else if (ACTION(rt->ops.open_join(rt->ops.context,
                                       rt->owned_generation,
-                                      request.payload[4],now_ms)) {
+                                      request.payload[4],now_ms))<=0) {
+            DEFER_ACTION();
             /* Only an OPEN network from this session's completed scan
              * may enter SDK RAM-only STA. No WPA credentials on DNL. */
             reply_error(&request,DNL_ERR_NOT_READY,&response);
@@ -214,7 +301,8 @@ int deus_wifi_node_dispatch_v0_process(deus_wifi_node_dispatch_v0_t *rt,
         deus_wifi_sta_snapshot_v1_t station;
         if (request.payload_length!=0u) {
             reply_error(&request,DNL_ERR_BAD_PAYLOAD,&response);
-        } else if (!rt->ops.open_leave(rt->ops.context)) {
+        } else if (ACTION(rt->ops.open_leave(rt->ops.context))<=0) {
+            DEFER_ACTION();
             reply_error(&request,DNL_ERR_NOT_READY,&response);
         } else {
             rt->ops.sta_snapshot(rt->ops.context,&station);
@@ -258,6 +346,8 @@ int deus_wifi_node_dispatch_v0_process(deus_wifi_node_dispatch_v0_t *rt,
     *out_length=emitted;
     return DNL_OK;
 }
+#undef ACTION
+#undef DEFER_ACTION
 int deus_wifi_node_dispatch_v0_feed(deus_wifi_node_dispatch_v0_t *rt,
     uint8_t byte,uint32_t now_ms,uint8_t *out,size_t cap,size_t *out_length)
 {

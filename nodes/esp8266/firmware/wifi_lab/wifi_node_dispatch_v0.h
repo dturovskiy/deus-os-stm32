@@ -34,6 +34,11 @@ typedef struct {
     int (*open_leave)(void *context);
     void (*sta_snapshot)(void *context, deus_wifi_sta_snapshot_v1_t *out);
 #endif
+#ifdef DEUS_WIFI_WEB_PAIR_V0_ENABLE
+    /* Public pairing metadata only, no PSK or secret keys in dispatcher. */
+    int (*web_request)(void *,uint8_t,uint8_t,uint32_t,uint32_t,uint8_t *,uint8_t *,uint32_t *);
+    void (*web_session_changed)(void *);
+#endif
 } deus_wifi_node_ops_v0_t;
 
 typedef struct {
